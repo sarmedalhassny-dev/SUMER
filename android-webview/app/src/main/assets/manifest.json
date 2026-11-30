@@ -1,0 +1,17 @@
+{
+  "name": "SUMER — تنقّل كهربائي ذكي",
+  "short_name": "SUMER",
+  "description": "SUMER electric scooter sharing in Baghdad",
+  "start_url": "index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0c1322",
+  "theme_color": "#0c1322",
+  "lang": "ar",
+  "dir": "rtl",
+  "orientation": "portrait",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

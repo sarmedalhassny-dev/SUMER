@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title data-i18n="sub_meta_title">SUMER | الاشتراك وحسابي</title>
+    <meta name="description" data-i18n-attr="content:sub_meta_desc" content="أنشئ حساب SUMER، اختر خطتك، وارفع هويتك للتحقق." />
+    <meta name="theme-color" content="#0c1322" />
+    <link rel="icon" type="image/svg+xml" href="assets/img/logo-mark.svg" />
+    <link rel="apple-touch-icon" href="icons/icon-192.png" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="assets/css/sumer.css" />
+    <style>
+      .sub-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 340px;
+        gap: 28px;
+        align-items: start;
+        margin-top: -64px;
+        position: relative;
+        z-index: 2;
+      }
+      .side {
+        display: grid;
+        gap: 16px;
+        position: sticky;
+        top: calc(var(--header-h) + 16px);
+      }
+      .side .card h3 {
+        font-size: 1.02rem;
+      }
+      .account-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 16px;
+        margin-bottom: 24px;
+      }
+      .kv {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 8px 18px;
+        margin: 0;
+      }
+      .kv dt {
+        color: var(--muted);
+      }
+      .kv dd {
+        margin: 0;
+        font-weight: 600;
+      }
+      .doc-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .doc-row:last-child {
+        border-bottom: 0;
+      }
+      @media (max-width: 980px) {
+        .sub-layout {
+          grid-template-columns: 1fr;
+        }
+        .side {
+          position: static;
+        }
+      }
+    </style>
+  </head>
+  <body data-page="subscribe">
+    <a class="skip-link" href="#main" data-i18n="skip">تخطَّ إلى المحتوى</a>
+    <div data-site-header style="min-height: 72px; background: #0c1322"></div>
+
+    <main id="main">
+      <section class="page-hero">
+        <div class="hero-word" aria-hidden="true">SUMER</div>
+        <div class="container" style="padding-bottom: 120px">
+          <p class="eyebrow" data-i18n="sub_eyebrow">انضم إلى SUMER</p>
+          <h1 data-i18n="sub_title">حساب واحد لكل رحلاتك.</h1>
+          <p class="lead" data-i18n="sub_lead">أنشئ حسابك في دقيقتين، اختر خطتك، ثم ارفع هويتك للتحقق. نفس الحساب يعمل مباشرة في تطبيق SUMER.</p>
+          <ol class="progress" data-progress>
+            <li data-step="1"><b>1</b><span data-i18n="step_account">الحساب</span></li>
+            <li data-step="2"><b>2</b><span data-i18n="step_plan">الخطة والدفع</span></li>
+            <li data-step="3"><b>3</b><span data-i18n="step_verify">التحقق من الهوية</span></li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="section tight" style="padding-top: 0">
+        <div class="container sub-layout">
+          <div>
+            <!-- ===== Auth (signed out) ===== -->
+            <div class="form-card" data-view="auth" hidden>
+              <div class="tabs" role="tablist">
+                <button type="button" role="tab" id="tab-signup" aria-selected="true" aria-controls="signup-form" data-tab="signup" data-i18n="tab_signup">إنشاء حساب</button>
+                <button type="button" role="tab" id="tab-login" aria-selected="false" aria-controls="login-form" data-tab="login" data-i18n="tab_login">تسجيل الدخول</button>
+              </div>
+
+              <form id="signup-form" role="tabpanel" aria-labelledby="tab-signup" novalidate>
+                <h2 class="form-section-title"><span class="n">1</span><span data-i18n="sec_account">بيانات الحساب</span></h2>
+                <div class="form-grid">
+                  <div class="field full">
+                    <label for="fullName" data-i18n="f_full_name">الاسم الكامل</label>
+                    <input id="fullName" name="fullName" autocomplete="name" required />
+                    <span class="error"></span>
+                  </div>
+                  <div class="field">
+                    <label for="phone" data-i18n="f_phone">رقم الهاتف</label>
+                    <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" class="input-ltr" placeholder="07xx xxx xxxx" required />
+                    <span class="error"></span>
+                  </div>
+                  <div class="field">
+                    <label for="email" data-i18n="f_email">البريد الإلكتروني</label>
+                    <input id="email" name="email" type="email" autocomplete="email" class="input-ltr" placeholder="name@email.com" required />
+                    <span class="error"></span>
+                  </div>
+                  <div class="field">
+                    <label for="password" data-i18n="f_password">كلمة المرور</label>
+                    <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" required />
+                    <span class="hint" data-i18n="f_password_hint">8 أحرف على الأقل.</span>
+                    <span class="error"></span>
+                  </div>
+                  <div class="field">
+                    <label for="confirm" data-i18n="f_confirm">تأكيد كلمة المرور</label>
+                    <input id="confirm" name="confirm" type="password" autocomplete="new-password" required />
+                    <span class="error"></span>
+                  </div>
+                </div>
+
+                <hr class="form-divider" />
+                <h2 class="form-section-title"><span class="n">2</span><span data-i18n="sec_plan">اختر خطتك</span></h2>
+                <div class="field" data-field="plan">
+                  <div class="choices" data-plan-choices></div>
+                  <span class="error"></span>
+                </div>
+
+                <h3 class="form-section-title mt-4" style="font-size: 0.98rem" data-i18n="sec_payment">طريقة الدفع</h3>
+                <div class="field" data-field="paymentMethod">
+                  <div class="choices" data-payment-choices></div>
+                  <span class="hint mt-2" data-i18n="payment_note">يتم الدفع عبر بوابة دفع معتمدة عند تفعيل الاشتراك. لا نطلب ولا نخزّن رقم بطاقتك.</span>
+                  <span class="error"></span>
+                </div>
+
+                <hr class="form-divider" />
+                <div class="field" data-field="terms">
+                  <label class="checkbox">
+                    <input type="checkbox" name="acceptTerms" value="1" required />
+                    <span data-i18n="f_terms">أوافق على الشروط والأحكام وسياسة الخصوصية، وأؤكد أن عمري 18 سنة أو أكثر.</span>
+                  </label>
+                  <span class="error"></span>
+                </div>
+                <div class="form-actions">
+                  <button class="btn btn-gold" type="submit" data-i18n="signup_submit">أنشئ الحساب وتابع</button>
+                </div>
+                <div class="alert" role="alert" data-status></div>
+              </form>
+
+              <form id="login-form" role="tabpanel" aria-labelledby="tab-login" novalidate hidden>
+                <div class="form-grid">
+                  <div class="field full">
+                    <label for="identity" data-i18n="f_identity">البريد الإلكتروني أو رقم الهاتف</label>
+                    <input id="identity" name="identity" autocomplete="username" class="input-ltr" required />
+                    <span class="error"></span>
+                  </div>
+                  <div class="field full">
+                    <label for="login-password" data-i18n="f_password">كلمة المرور</label>
+                    <input id="login-password" name="password" type="password" autocomplete="current-password" required />
+                    <span class="error"></span>
+                  </div>
+                </div>
+                <div class="form-actions">
+                  <button class="btn btn-gold" type="submit" data-i18n="login_submit">تسجيل الدخول</button>
+                </div>
+                <div class="alert" role="alert" data-status></div>
+              </form>
+            </div>
+
+            <!-- ===== Account (signed in) ===== -->
+            <div data-view="account" id="account" hidden>
+              <div class="form-card">
+                <div class="account-head">
+                  <div>
+                    <p class="eyebrow" style="margin: 0" data-i18n="acc_eyebrow">حسابي</p>
+                    <h2 style="margin: 0" data-acc-name></h2>
+                  </div>
+                  <div style="display: flex; gap: 10px; align-items: center">
+                    <span class="pill" data-acc-status></span>
+                    <button class="btn btn-outline btn-sm" type="button" data-logout data-i18n="acc_logout">تسجيل الخروج</button>
+                  </div>
+                </div>
+                <dl class="kv">
+                  <dt data-i18n="f_phone">رقم الهاتف</dt><dd class="ltr" data-acc-phone></dd>
+                  <dt data-i18n="f_email">البريد الإلكتروني</dt><dd class="latin" data-acc-email></dd>
+                  <dt data-i18n="acc_since">عضو منذ</dt><dd data-acc-since></dd>
+                </dl>
+              </div>
+
+              <div class="form-card mt-2">
+                <h2 class="form-section-title"><span class="n">2</span><span data-i18n="acc_sub_title">الاشتراك</span></h2>
+                <div data-acc-sub></div>
+                <form id="resubscribe-form" novalidate hidden>
+                  <div class="field" data-field="plan"><div class="choices" data-plan-choices></div><span class="error"></span></div>
+                  <h3 class="form-section-title mt-2" style="font-size: 0.98rem" data-i18n="sec_payment">طريقة الدفع</h3>
+                  <div class="field" data-field="paymentMethod"><div class="choices" data-payment-choices></div><span class="error"></span></div>
+                  <div class="form-actions"><button class="btn btn-gold" type="submit" data-i18n="acc_subscribe">اطلب الاشتراك</button></div>
+                  <div class="alert" role="alert" data-status></div>
+                </form>
+              </div>
+
+              <div class="form-card mt-2">
+                <h2 class="form-section-title"><span class="n">3</span><span data-i18n="acc_docs_title">التحقق من الهوية</span></h2>
+                <p class="muted" data-i18n="acc_docs_desc">ارفع صورة واضحة لإحدى الوثائق التالية. يراجعها فريقنا عادةً خلال 24 ساعة.</p>
+                <div data-acc-docs></div>
+                <form id="doc-form" novalidate class="mt-2">
+                  <div class="field" data-field="docType">
+                    <div class="choices">
+                      <label class="choice"><input type="radio" name="docType" value="national" checked /><span class="choice-body"><b data-i18n="doc_national">البطاقة الوطنية</b><small data-i18n="doc_national_hint">الوجه الأمامي</small></span></label>
+                      <label class="choice"><input type="radio" name="docType" value="passport" /><span class="choice-body"><b data-i18n="doc_passport">جواز السفر</b><small data-i18n="doc_passport_hint">صفحة البيانات</small></span></label>
+                      <label class="choice"><input type="radio" name="docType" value="driver" /><span class="choice-body"><b data-i18n="doc_driver">إجازة السوق</b><small data-i18n="doc_driver_hint">صورة واضحة</small></span></label>
+                    </div>
+                    <span class="error"></span>
+                  </div>
+                  <div class="field mt-2">
+                    <label for="doc-file" data-i18n="doc_file">الملف (JPG أو PNG أو PDF، حتى 5MB)</label>
+                    <input id="doc-file" name="file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required />
+                    <span class="error"></span>
+                  </div>
+                  <div class="form-actions"><button class="btn btn-gold" type="submit" data-i18n="doc_submit">ارفع الوثيقة</button></div>
+                  <div class="alert" role="alert" data-status></div>
+                </form>
+              </div>
+            </div>
+
+            <div class="form-card" data-view="loading">
+              <div class="skeleton"></div>
+            </div>
+          </div>
+
+          <aside class="side">
+            <div class="card">
+              <h3 data-i18n="side_1_title">دفع محلي وآمن</h3>
+              <p data-i18n="side_1_desc">زين كاش، كي كارد، FIB، وبطاقات Visa/Mastercard عبر بوابة دفع معتمدة.</p>
+            </div>
+            <div class="card">
+              <h3 data-i18n="side_2_title">بياناتك محمية</h3>
+              <p data-i18n="side_2_desc">كلمات المرور مشفّرة، والوثائق تُحفظ بشكل خاص ولا يطّلع عليها إلا فريق التحقق.</p>
+            </div>
+            <div class="card">
+              <h3 data-i18n="side_3_title">نحن هنا للمساعدة</h3>
+              <p><span data-i18n="side_3_desc">تواصل معنا على</span> <a class="ltr" data-setting="support_phone" href="tel:+9647817602170">+964 781 760 2170</a></p>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </main>
+
+    <div data-site-footer></div>
+    <script src="assets/js/i18n.js"></script>
+    <script src="assets/js/app.js"></script>
+    <script src="assets/js/subscribe.js"></script>
+  </body>
+</html>

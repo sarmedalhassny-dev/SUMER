@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <style name="Theme.Sumer" parent="Theme.AppCompat.Light.NoActionBar">
+    <item name="android:statusBarColor">@color/sumer_primary</item>
+    <item name="android:navigationBarColor">@color/sumer_light</item>
+    <item name="android:windowBackground">@color/sumer_light</item>
+  </style>
+
+  <style name="Theme.Sumer.Splash" parent="Theme.AppCompat.Light.NoActionBar">
+    <item name="android:statusBarColor">@color/sumer_primary</item>
+    <item name="android:navigationBarColor">@color/sumer_light</item>
+    <item name="android:windowBackground">@drawable/splash_background</item>
+  </style>
+</resources>

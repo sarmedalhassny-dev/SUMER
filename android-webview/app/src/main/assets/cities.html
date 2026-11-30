@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title data-i18n="cities_meta_title">SUMER | مناطق الخدمة</title>
+    <meta name="description" data-i18n-attr="content:cities_meta_desc" content="خريطة مناطق خدمة سكوترات SUMER في بغداد." />
+    <meta name="theme-color" content="#0c1322" />
+    <link rel="icon" type="image/svg+xml" href="assets/img/logo-mark.svg" />
+    <link rel="apple-touch-icon" href="icons/icon-192.png" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <link rel="stylesheet" href="assets/css/sumer.css" />
+    <style>
+      .map-layout {
+        display: grid;
+        grid-template-columns: 340px 1fr;
+        gap: 24px;
+        align-items: start;
+      }
+      .map-box {
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+        box-shadow: var(--shadow-lg);
+        border: 1px solid rgba(212, 162, 76, 0.35);
+        background: var(--sand);
+      }
+      #map {
+        height: 560px;
+        direction: ltr;
+      }
+      .zone-panel {
+        position: sticky;
+        top: calc(var(--header-h) + 16px);
+      }
+      .zone-items {
+        list-style: none;
+        margin: 16px 0 0;
+        padding: 0;
+        display: grid;
+        gap: 8px;
+      }
+      .zone-items button {
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        padding: 14px 16px;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+        background: #fff;
+        cursor: pointer;
+        font-weight: 600;
+        text-align: start;
+      }
+      .zone-items button:hover,
+      .zone-items button.active {
+        border-color: var(--gold);
+        background: rgba(212, 162, 76, 0.08);
+      }
+      .leaflet-container {
+        font-family: var(--font-body);
+      }
+      @media (max-width: 900px) {
+        .map-layout {
+          grid-template-columns: 1fr;
+        }
+        .zone-panel {
+          position: static;
+          order: 2;
+        }
+        #map {
+          height: 420px;
+        }
+      }
+    </style>
+  </head>
+  <body data-page="cities">
+    <a class="skip-link" href="#main" data-i18n="skip">تخطَّ إلى المحتوى</a>
+    <div data-site-header style="min-height: 72px; background: #0c1322"></div>
+
+    <main id="main">
+      <section class="page-hero">
+        <div class="hero-word" aria-hidden="true">SUMER</div>
+        <div class="container">
+          <img class="page-hero-mark" src="assets/img/logo-mark.svg" alt="" width="300" height="300" />
+          <p class="eyebrow" data-i18n="cities_eyebrow">مناطق الخدمة</p>
+          <h1 data-i18n="cities_title">أين تجد سكوترات SUMER؟</h1>
+          <p class="lead" data-i18n="cities_lead">نعمل حاليًا في بغداد ضمن مناطق محددة لضمان سلامتك وتوفر السكوترات. اختر منطقة لتراها على الخريطة.</p>
+        </div>
+        <div class="zig-edge"></div>
+      </section>
+
+      <section class="section tight">
+        <div class="container map-layout">
+          <aside class="card zone-panel">
+            <h2 style="font-size: 1.2rem" data-i18n="cities_list_title">المناطق الفعّالة</h2>
+            <p class="muted mt-0" style="font-size: 0.92rem" data-i18n="cities_list_desc">الحدود المعروضة تقريبية، والتطبيق يعرض نقاط الركن الدقيقة.</p>
+            <ul class="zone-items" data-zones><li class="skeleton" style="min-height: 200px"></li></ul>
+          </aside>
+          <div class="map-box">
+            <div id="map" role="region" aria-label="خريطة مناطق الخدمة" data-i18n-attr="aria-label:cities_map_label"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section tight">
+        <div class="container">
+          <div class="cta-band reveal">
+            <div>
+              <h2 data-i18n="cities_cta_title">منطقتك غير موجودة؟</h2>
+              <p data-i18n="cities_cta_desc">أخبرنا أين تريد SUMER، فنحن نختار المناطق الجديدة بناءً على طلبات المستخدمين والمؤسسات.</p>
+            </div>
+            <div class="store-badges"><a class="btn btn-gold" href="index.html#business" data-i18n="cities_cta_btn">اقترح منطقة</a></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div data-site-footer></div>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="assets/js/i18n.js"></script>
+    <script src="assets/js/app.js"></script>
+    <script>
+      (function () {
+        const S = window.SUMER;
+        const list = document.querySelector("[data-zones]");
+        const zoneStyle = { color: "#a97a2c", weight: 2, fillColor: "#d4a24c", fillOpacity: 0.22 };
+        const activeStyle = { color: "#5f9a35", weight: 3, fillColor: "#7bc043", fillOpacity: 0.3 };
+        let zones = [];
+        const layers = new Map();
+        let map = null;
+
+        if (window.L) {
+          map = L.map("map", { zoomControl: false, scrollWheelZoom: false }).setView([33.3128, 44.3615], 12);
+          L.control.zoom({ position: "bottomright" }).addTo(map);
+          L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            maxZoom: 19,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+          }).addTo(map);
+          map.on("click", () => map.scrollWheelZoom.enable());
+        } else {
+          document.getElementById("map").innerHTML = '<p class="muted text-center" style="padding:40px">' + S.t("map_unavailable") + "</p>";
+        }
+
+        function select(id) {
+          layers.forEach((layer, key) => layer.setStyle(key === id ? activeStyle : zoneStyle));
+          list.querySelectorAll("button").forEach((b) => b.classList.toggle("active", Number(b.dataset.id) === id));
+          const layer = layers.get(id);
+          if (layer && map) map.fitBounds(layer.getBounds(), { padding: [40, 40], maxZoom: 15 });
+        }
+
+        function render() {
+          if (!zones.length) {
+            list.innerHTML = '<li class="muted">' + S.t("cities_none") + "</li>";
+            return;
+          }
+          list.innerHTML = zones
+            .map((z) => {
+              const mapped = layers.has(z.id);
+              return (
+                '<li><button type="button" data-id="' + z.id + '"><span>' + S.escapeHtml(S.localized(z, "name")) + "</span>" +
+                '<span class="pill ' + (mapped ? "ok" : "warn") + '">' + S.t(mapped ? "zone_live" : "zone_soon") + "</span></button></li>"
+              );
+            })
+            .join("");
+          list.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => select(Number(b.dataset.id))));
+          layers.forEach((layer, id) => {
+            const z = zones.find((x) => x.id === id);
+            if (z) layer.bindTooltip(S.localized(z, "name"), { sticky: true });
+          });
+        }
+
+        S.loadSite().then((site) => {
+          zones = (site && site.zones) || [];
+          if (map) {
+            const group = L.featureGroup().addTo(map);
+            zones.forEach((z) => {
+              if (!z.geojson) return;
+              try {
+                const layer = L.geoJSON(JSON.parse(z.geojson), { style: zoneStyle });
+                layer.on("click", () => select(z.id));
+                layer.addTo(group);
+                layers.set(z.id, layer);
+              } catch (e) {
+                /* malformed shape — skip */
+              }
+            });
+            if (layers.size) map.fitBounds(group.getBounds(), { padding: [30, 30] });
+          }
+          if (!site) list.innerHTML = '<li class="alert error">' + S.t("err_network") + "</li>";
+          else render();
+        });
+        document.addEventListener("sumer:lang", () => zones.length && render());
+      })();
+    </script>
+  </body>
+</html>

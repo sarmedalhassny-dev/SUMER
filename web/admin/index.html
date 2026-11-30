@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SUMER | لوحة التحكم</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#0c1322" />
+    <link rel="icon" type="image/svg+xml" href="../assets/img/logo-mark.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css" />
+    <link rel="stylesheet" href="../assets/css/sumer.css" />
+    <style>
+      body { background: #f1ece1; }
+      .login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: var(--night); position: relative; isolation: isolate; }
+      .login-wrap::before { content: ""; position: absolute; inset: 0; background-image: var(--pattern-cuneiform); opacity: 0.08; z-index: -1; }
+      .login-card { width: min(420px, 100%); }
+      .login-card .brand { color: var(--ink); margin-bottom: 24px; }
+      .login-card .brand-name small { color: var(--clay); }
+
+      .shell { display: grid; grid-template-columns: 250px 1fr; min-height: 100vh; }
+      .sidebar { background: var(--night); color: #fff; padding: 20px 14px; position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+      .sidebar .brand { padding: 4px 8px 20px; }
+      .sidebar button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 11px 14px; border: 0; border-radius: 10px; background: none; color: rgba(255,255,255,.75); font-weight: 600; cursor: pointer; text-align: start; }
+      .sidebar button:hover { background: rgba(255,255,255,.06); color: #fff; }
+      .sidebar button[aria-current="true"] { background: rgba(212,162,76,.16); color: var(--gold-2); }
+      .sidebar .count { background: var(--gold); color: var(--night); border-radius: 999px; padding: 0 8px; font-size: .75rem; font-family: var(--font-latin); }
+      .sidebar .count:empty { display: none; }
+      .sidebar .spacer { flex: 1; }
+      .content { padding: 28px clamp(16px, 3vw, 40px); min-width: 0; }
+      .content-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
+      .content-head h1 { font-size: 1.5rem; margin: 0; }
+      .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+      .kpi { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+      .kpi span { color: var(--muted); font-size: .88rem; }
+      .kpi strong { display: block; font-family: var(--font-latin); font-size: 1.9rem; line-height: 1.2; }
+      .panel { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin-top: 20px; }
+      .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; align-items: center; }
+      .toolbar .input { max-width: 280px; min-height: 42px; }
+      .toolbar select.input { max-width: 180px; }
+      .table-wrap { overflow-x: auto; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); }
+      table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+      th, td { padding: 12px 14px; text-align: start; border-bottom: 1px solid var(--line); vertical-align: middle; white-space: nowrap; }
+      td.wrap { white-space: normal; min-width: 220px; }
+      th { background: var(--sand); font-weight: 700; color: var(--ink-2); position: sticky; top: 0; }
+      tr:last-child td { border-bottom: 0; }
+      td select { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
+      .empty { padding: 40px; text-align: center; color: var(--muted); }
+      .bars { display: flex; align-items: flex-end; gap: 6px; height: 140px; padding-top: 10px; }
+      .bars div { flex: 1; background: linear-gradient(180deg, var(--gold), var(--gold-deep)); border-radius: 6px 6px 2px 2px; min-height: 3px; position: relative; }
+      .bars div span { position: absolute; top: -20px; inset-inline: 0; text-align: center; font-size: .72rem; font-family: var(--font-latin); color: var(--muted); }
+      .bars-labels { display: flex; gap: 6px; font-size: .7rem; color: var(--muted); font-family: var(--font-latin); }
+      .bars-labels span { flex: 1; text-align: center; }
+      #zone-map { height: 520px; border-radius: var(--radius); direction: ltr; }
+      .zones-grid { display: grid; grid-template-columns: 340px 1fr; gap: 20px; }
+      .zone-row { padding: 12px; border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; background: #fff; }
+      .zone-row.active { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(212,162,76,.18); }
+      .zone-row input { width: 100%; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 6px; font-size: .88rem; }
+      .zone-row .actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+      .plan-edit { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+      .mobile-tabs { display: none; }
+      @media (max-width: 900px) {
+        .shell { grid-template-columns: 1fr; }
+        .sidebar { position: static; height: auto; flex-direction: row; overflow-x: auto; padding: 10px; }
+        .sidebar .brand, .sidebar .spacer { display: none; }
+        .sidebar button { width: auto; white-space: nowrap; }
+        .zones-grid { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Login -->
+    <div class="login-wrap" data-screen="login" hidden>
+      <form class="form-card login-card" id="admin-login" novalidate>
+        <div class="brand"><img src="../assets/img/logo-mark.svg" width="40" height="40" alt="" /><span class="brand-name"><strong>SUMER</strong><small>لوحة التحكم</small></span></div>
+        <div class="field">
+          <label for="a-user">اسم المستخدم</label>
+          <input id="a-user" name="identity" autocomplete="username" class="input-ltr" required />
+        </div>
+        <div class="field mt-2">
+          <label for="a-pass">كلمة المرور</label>
+          <input id="a-pass" name="password" type="password" autocomplete="current-password" required />
+        </div>
+        <div class="form-actions"><button class="btn btn-gold btn-block" type="submit">دخول</button></div>
+        <div class="alert" role="alert" data-status></div>
+        <p class="muted mt-2" style="font-size: 0.85rem">عند أول تشغيل تجد كلمة المرور في الملف <code class="latin">server/App_Data/admin-initial-password.txt</code>.</p>
+      </form>
+    </div>
+
+    <!-- Dashboard -->
+    <div class="shell" data-screen="app" hidden>
+      <aside class="sidebar">
+        <div class="brand"><img src="../assets/img/logo-mark.svg" width="36" height="36" alt="" /><span class="brand-name"><strong>SUMER</strong><small>لوحة التحكم</small></span></div>
+        <button type="button" data-nav="overview">نظرة عامة</button>
+        <button type="button" data-nav="users">المستخدمون <span class="count" data-count="usersPending"></span></button>
+        <button type="button" data-nav="subscriptions">الاشتراكات <span class="count" data-count="subscriptionsPending"></span></button>
+        <button type="button" data-nav="documents">الوثائق <span class="count" data-count="documentsPending"></span></button>
+        <button type="button" data-nav="leads">طلبات الشركات <span class="count" data-count="leadsNew"></span></button>
+        <button type="button" data-nav="zones">مناطق الخدمة</button>
+        <button type="button" data-nav="plans">الخطط والأسعار</button>
+        <button type="button" data-nav="settings">إعدادات الموقع</button>
+        <button type="button" data-nav="account">حساب المدير</button>
+        <div class="spacer"></div>
+        <a class="btn btn-light btn-sm" href="../index.html" target="_blank" rel="noopener">عرض الموقع</a>
+        <button type="button" data-logout style="justify-content: center">تسجيل الخروج</button>
+      </aside>
+      <main class="content" id="view"></main>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js"></script>
+    <script src="../assets/js/admin.js"></script>
+  </body>
+</html>
