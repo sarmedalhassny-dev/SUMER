@@ -85,7 +85,7 @@
 
     <main id="main">
       <section class="page-hero">
-        <div class="hero-word" aria-hidden="true">SUMER</div>
+        <img class="hero-watermark" src="assets/img/wordmark-gold.png" alt="" aria-hidden="true" width="940" height="162" />
         <div class="container">
           <img class="page-hero-mark" src="assets/img/logo-mark.svg" alt="" width="300" height="300" />
           <p class="eyebrow" data-i18n="cities_eyebrow">مناطق الخدمة</p>
@@ -100,6 +100,8 @@
           <aside class="card zone-panel">
             <h2 style="font-size: 1.2rem" data-i18n="cities_list_title">المناطق الفعّالة</h2>
             <p class="muted mt-0" style="font-size: 0.92rem" data-i18n="cities_list_desc">الحدود المعروضة تقريبية، والتطبيق يعرض نقاط الركن الدقيقة.</p>
+            <button class="btn btn-gold btn-sm btn-block" type="button" data-nearest><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg><span data-i18n="near_btn">أقرب منطقة لي</span></button>
+            <div class="alert nearest" role="status" aria-live="polite" data-nearest-out></div>
             <ul class="zone-items" data-zones><li class="skeleton" style="min-height: 200px"></li></ul>
           </aside>
           <div class="map-box">
@@ -196,6 +198,51 @@
           else render();
         });
         document.addEventListener("sumer:lang", () => zones.length && render());
+        // ---- Nearest service area to the visitor ----
+        const nearBtn = document.querySelector("[data-nearest]");
+        const nearOut = document.querySelector("[data-nearest-out]");
+        let me = null;
+        nearBtn.addEventListener("click", () => {
+          nearOut.className = "alert nearest info";
+          nearOut.textContent = S.t("near_locating");
+          if (!navigator.geolocation || !map) {
+            nearOut.className = "alert nearest error";
+            nearOut.textContent = S.t("near_error");
+            return;
+          }
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              const here = L.latLng(pos.coords.latitude, pos.coords.longitude);
+              if (me) me.setLatLng(here);
+              else me = L.circleMarker(here, { radius: 8, color: "#fff", weight: 3, fillColor: "#5f9a35", fillOpacity: 1 }).addTo(map);
+              let best = null;
+              layers.forEach((layer, id) => {
+                const b = layer.getBounds();
+                const inside = b.contains(here);
+                const d = inside ? 0 : map.distance(here, b.getCenter());
+                if (!best || d < best.d) best = { id, d, inside };
+              });
+              if (!best) {
+                nearOut.className = "alert nearest error";
+                nearOut.textContent = S.t("cities_none");
+                return;
+              }
+              const z = zones.find((x) => x.id === best.id);
+              const name = z ? S.localized(z, "name") : "";
+              nearOut.className = "alert nearest success";
+              nearOut.textContent = best.inside
+                ? S.t("near_inside", { name })
+                : S.t("near_result", { name, km: (best.d / 1000).toFixed(1) });
+              select(best.id);
+              map.fitBounds(L.latLngBounds([here]).extend(layers.get(best.id).getBounds()), { padding: [40, 40], maxZoom: 15 });
+            },
+            () => {
+              nearOut.className = "alert nearest error";
+              nearOut.textContent = S.t("near_error");
+            },
+            { enableHighAccuracy: true, timeout: 10000 }
+          );
+        });
       })();
     </script>
   </body>

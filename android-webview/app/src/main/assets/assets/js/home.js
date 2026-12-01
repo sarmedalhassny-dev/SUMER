@@ -71,6 +71,35 @@
     if (count) count.textContent = zones.length;
   }
 
+  // ---- Trip cost calculator: monthly cost of each plan for the rider's habits ----
+  const calc = document.querySelector("[data-calc]");
+  function renderCalc() {
+    if (!calc) return;
+    const minutes = Number(calc.querySelector("#calc-min").value);
+    const rides = Number(calc.querySelector("#calc-rides").value);
+    calc.querySelector('[data-out="min"]').textContent = minutes;
+    calc.querySelector('[data-out="rides"]').textContent = rides;
+    const rows = plans
+      .filter((p) => p.unlockFeeIqd != null || p.priceIqd)
+      .map((p) => {
+        const perRide = (p.unlockFeeIqd || 0) + (p.perMinuteIqd || 0) * minutes;
+        return { plan: p, total: (p.priceIqd || 0) + perRide * rides };
+      });
+    if (!rows.length) return;
+    const best = rows.reduce((a, b) => (b.total < a.total ? b : a));
+    calc.querySelector("[data-calc-results]").innerHTML =
+      rows
+        .map(
+          (r) =>
+            '<div class="calc-row' + (r === best ? " best" : "") + '"><b>' + S.escapeHtml(S.localized(r.plan, "name")) +
+            (r === best ? '<span class="tag">' + S.t("calc_best") + "</span>" : "") +
+            "</b><strong>" + S.formatIqd(r.total) + "</strong></div>"
+        )
+        .join("") +
+      '<p class="calc-note">' + S.t("calc_note") + "</p>";
+  }
+  if (calc) calc.querySelectorAll("input").forEach((i) => i.addEventListener("input", renderCalc));
+
   S.loadSite().then((site) => {
     if (site) {
       if (site.plans && site.plans.length) plans = site.plans;
@@ -78,10 +107,12 @@
     }
     renderPlans();
     renderZones();
+    renderCalc();
   });
   document.addEventListener("sumer:lang", () => {
     renderPlans();
     renderZones();
+    renderCalc();
   });
 
   // ---- 3D parallax: hero stage and tilt cards follow the pointer ----

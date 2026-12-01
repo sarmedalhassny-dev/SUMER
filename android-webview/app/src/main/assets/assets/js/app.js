@@ -257,7 +257,7 @@
       '<div class="container bar">' +
       '<a class="brand" href="index.html" aria-label="SUMER">' +
       '<img src="assets/img/logo-mark.svg" width="38" height="38" alt="" />' +
-      '<span class="brand-name"><strong>SUMER</strong><small data-i18n="brand_tagline">سومر للتنقّل الذكي</small></span>' +
+      '<span class="brand-name"><img class="wordmark" src="assets/img/wordmark-gold.png" width="116" height="20" alt="SUMER" /><small data-i18n="brand_tagline">سومر للتنقّل الذكي</small></span>' +
       "</a>" +
       '<nav class="main-nav" id="main-nav" aria-label="Main" data-i18n-attr="aria-label:nav_label">' +
       links +
@@ -333,7 +333,7 @@
       '<div class="container footer-grid">' +
       "<div>" +
       '<a class="brand" href="index.html"><img src="assets/img/logo-mark.svg" width="38" height="38" alt="" />' +
-      '<span class="brand-name"><strong>SUMER</strong><small data-i18n="brand_tagline">سومر للتنقّل الذكي</small></span></a>' +
+      '<span class="brand-name"><img class="wordmark" src="assets/img/wordmark-gold.png" width="116" height="20" alt="SUMER" /><small data-i18n="brand_tagline">سومر للتنقّل الذكي</small></span></a>' +
       '<p data-i18n="footer_about">من أرض اختُرعت فيها العجلة، نبني تنقّلًا كهربائيًا حضريًا آمنًا ونظيفًا للعراق.</p>' +
       '<div class="socials" data-socials></div>' +
       "</div>" +
@@ -459,7 +459,58 @@
   document.querySelectorAll("[data-store-badges]").forEach((el) => (el.innerHTML = storeBadges()));
   setLanguage(initialLanguage(), false);
   initReveal();
-  loadSite().then((site) => site && applySettings(site.settings));
+  initExtras();
+  loadSite().then((site) => {
+    if (!site) return;
+    applySettings(site.settings);
+    const wa = document.querySelector(".fab.wa");
+    const number = (site.settings.whatsapp || "").replace(/\D/g, "");
+    if (wa && number) {
+      wa.href = "https://wa.me/" + number;
+      wa.hidden = false;
+    }
+  });
+
+  /* Reading progress, compact header on scroll, WhatsApp and back-to-top buttons. */
+  function initExtras() {
+    const bar = document.createElement("div");
+    bar.className = "progress-bar";
+    bar.setAttribute("aria-hidden", "true");
+    document.body.appendChild(bar);
+
+    const stack = document.createElement("div");
+    stack.className = "fab-stack";
+    stack.innerHTML =
+      '<a class="fab wa" hidden target="_blank" rel="noopener" aria-label="WhatsApp" data-i18n-attr="aria-label:footer_whatsapp">' + ICONS.whatsapp + "</a>" +
+      '<button class="fab top" type="button" aria-label="Back to top" data-i18n-attr="aria-label:back_to_top">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>';
+    document.body.appendChild(stack);
+    translateTree(stack);
+    const top = stack.querySelector(".fab.top");
+    top.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+
+    const header = document.querySelector(".site-header");
+    let ticking = false;
+    const update = () => {
+      ticking = false;
+      const y = window.scrollY;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      bar.style.transform = "scaleX(" + (max > 0 ? Math.min(1, y / max) : 0) + ")";
+      if (header) header.classList.toggle("scrolled", y > 20);
+      top.classList.toggle("show", y > 700);
+    };
+    window.addEventListener(
+      "scroll",
+      () => {
+        if (!ticking) {
+          ticking = true;
+          requestAnimationFrame(update);
+        }
+      },
+      { passive: true }
+    );
+    update();
+  }
 
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     window.addEventListener("load", () => navigator.serviceWorker.register("service-worker.js").catch(() => {}));

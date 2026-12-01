@@ -3000,3 +3000,253 @@ html[dir="rtl"] .value .n {
 .story-3d canvas.is-live + img {
   display: none;
 }
+
+/* ---------- v3: SUMER wordmark ---------- */
+.brand-name .wordmark {
+  display: block;
+  height: 19px;
+  width: auto;
+  margin-bottom: 5px;
+}
+
+.brand-name strong {
+  display: none;
+}
+
+.hero-wordmark {
+  display: block;
+  width: clamp(220px, 26vw, 360px);
+  height: auto;
+  margin-bottom: 26px;
+  filter: drop-shadow(0 10px 30px rgba(212, 162, 76, 0.25));
+}
+
+@media (max-width: 960px) {
+  .hero-wordmark {
+    margin-inline: auto;
+  }
+}
+
+.hero-watermark {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 24px;
+  margin-inline: auto;
+  width: min(92%, 1200px);
+  height: auto;
+  opacity: 0.05;
+  z-index: -1;
+  pointer-events: none;
+  user-select: none;
+}
+
+.band-track .band-word {
+  width: auto;
+  height: 20px;
+  filter: brightness(0.32) saturate(0.6);
+}
+
+/* ---------- Map stays in place: keep Leaflet's layers under the sticky header ---------- */
+.map-box,
+#zone-map,
+.leaflet-container {
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
+}
+
+/* ---------- Header shrinks a little after scrolling ---------- */
+.site-header {
+  transition: background 0.3s ease, box-shadow 0.3s ease;
+}
+
+.site-header.scrolled {
+  background: rgba(10, 16, 29, 0.97);
+  box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.6);
+}
+
+/* Reading progress */
+.progress-bar {
+  position: fixed;
+  top: 0;
+  inset-inline: 0;
+  height: 3px;
+  z-index: 150;
+  background: linear-gradient(90deg, var(--gold-2), var(--gold), var(--gold-deep));
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+html[dir="rtl"] .progress-bar {
+  transform-origin: right center;
+}
+
+/* Floating actions: WhatsApp + back to top */
+.fab-stack {
+  position: fixed;
+  inset-inline-end: 20px;
+  bottom: 20px;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fab {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  cursor: pointer;
+  box-shadow: 0 14px 30px -10px rgba(0, 0, 0, 0.45);
+  transition: transform 0.2s ease, opacity 0.25s ease;
+}
+
+.fab:hover {
+  transform: translateY(-3px);
+}
+
+.fab svg {
+  width: 24px;
+  height: 24px;
+}
+
+.fab.wa {
+  background: #25d366;
+  color: #fff;
+}
+
+.fab.wa:hover {
+  color: #fff;
+}
+
+.fab.top {
+  background: var(--night);
+  color: var(--gold-2);
+  border: 1px solid rgba(240, 201, 119, 0.35);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.fab.top.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ---------- Trip cost calculator ---------- */
+.calc {
+  margin-top: 40px;
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  gap: 0;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.calc-inputs {
+  padding: 32px;
+  display: grid;
+  gap: 26px;
+  align-content: start;
+}
+
+.calc-inputs h3 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.calc-inputs p {
+  margin: -16px 0 0;
+  color: var(--muted);
+}
+
+.range {
+  display: grid;
+  gap: 10px;
+}
+
+.range label {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 600;
+}
+
+.range output {
+  font-family: var(--font-latin);
+  color: var(--gold-deep);
+  font-weight: 600;
+}
+
+.range input[type="range"] {
+  width: 100%;
+  accent-color: var(--gold-deep);
+  height: 28px;
+}
+
+.calc-results {
+  background: linear-gradient(160deg, var(--night-2), var(--night));
+  color: #fff;
+  padding: 32px;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.calc-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--line-light);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.calc-row b {
+  font-weight: 600;
+}
+
+.calc-row strong {
+  font-family: var(--font-latin);
+  font-weight: 500;
+  font-size: 1.15rem;
+  direction: ltr;
+}
+
+.calc-row.best {
+  border-color: var(--gold);
+  background: rgba(212, 162, 76, 0.12);
+}
+
+.calc-row .tag {
+  display: inline-block;
+  margin-inline-start: 8px;
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--night);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.calc-note {
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.55);
+  margin: 6px 0 0;
+}
+
+@media (max-width: 860px) {
+  .calc {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Nearest-zone result on the map page */
+.nearest {
+  margin-top: 14px;
+}

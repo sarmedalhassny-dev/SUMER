@@ -26,9 +26,10 @@
     <main id="main">
       <!-- ===== Hero: scooter on the turning Sumerian wheel ===== -->
       <section class="hero2" data-hero>
-        <div class="hero-word" aria-hidden="true">SUMER</div>
+        <img class="hero-watermark" src="assets/img/wordmark-gold.png" alt="" aria-hidden="true" width="940" height="162" />
         <div class="container hero2-inner">
           <div class="reveal">
+            <img class="hero-wordmark" src="assets/img/wordmark-gold.png" alt="SUMER" width="940" height="162" />
             <span class="kicker"><b>LIVE</b><span data-i18n="hero_kicker">متوفر الآن في بغداد</span></span>
             <h1 data-i18n="home_title">العجلة وُلدت في سومر… <span class="accent">والتنقّل الذكي يبدأ من هنا.</span></h1>
             <p class="lead" data-i18n="home_lead">
@@ -65,8 +66,8 @@
       <!-- ===== Brand band ===== -->
       <div class="band" aria-hidden="true">
         <div class="band-track">
-          <span>SUMER <img src="assets/img/logo-mark.svg" alt="" /> سومر <img src="assets/img/logo-mark.svg" alt="" /> تنقّل كهربائي <img src="assets/img/logo-mark.svg" alt="" /> Electric mobility <img src="assets/img/logo-mark.svg" alt="" /> بغداد <img src="assets/img/logo-mark.svg" alt="" /> گواستنەوەی زیرەک <img src="assets/img/logo-mark.svg" alt="" /></span>
-          <span>SUMER <img src="assets/img/logo-mark.svg" alt="" /> سومر <img src="assets/img/logo-mark.svg" alt="" /> تنقّل كهربائي <img src="assets/img/logo-mark.svg" alt="" /> Electric mobility <img src="assets/img/logo-mark.svg" alt="" /> بغداد <img src="assets/img/logo-mark.svg" alt="" /> گواستنەوەی زیرەک <img src="assets/img/logo-mark.svg" alt="" /></span>
+          <span><img class="band-word" src="assets/img/wordmark-brown.png" alt="" /> <img src="assets/img/logo-mark.svg" alt="" /> سومر <img src="assets/img/logo-mark.svg" alt="" /> تنقّل كهربائي <img src="assets/img/logo-mark.svg" alt="" /> Electric mobility <img src="assets/img/logo-mark.svg" alt="" /> بغداد <img src="assets/img/logo-mark.svg" alt="" /> گواستنەوەی زیرەک <img src="assets/img/logo-mark.svg" alt="" /></span>
+          <span><img class="band-word" src="assets/img/wordmark-brown.png" alt="" /> <img src="assets/img/logo-mark.svg" alt="" /> سومر <img src="assets/img/logo-mark.svg" alt="" /> تنقّل كهربائي <img src="assets/img/logo-mark.svg" alt="" /> Electric mobility <img src="assets/img/logo-mark.svg" alt="" /> بغداد <img src="assets/img/logo-mark.svg" alt="" /> گواستنەوەی زیرەک <img src="assets/img/logo-mark.svg" alt="" /></span>
         </div>
       </div>
 
@@ -211,7 +212,21 @@
             <div class="skeleton"></div>
             <div class="skeleton"></div>
           </div>
-        </div>
+          <div class="calc reveal" data-calc>
+            <div class="calc-inputs">
+              <h3 data-i18n="calc_title">احسب كلفة تنقّلك</h3>
+              <p data-i18n="calc_desc">حرّك المؤشرين لتعرف أي خطة توفّر لك أكثر.</p>
+              <div class="range">
+                <label for="calc-min"><span data-i18n="calc_minutes">مدة الرحلة (دقيقة)</span><output data-out="min">15</output></label>
+                <input id="calc-min" type="range" min="5" max="60" step="5" value="15" />
+              </div>
+              <div class="range">
+                <label for="calc-rides"><span data-i18n="calc_rides">عدد الرحلات شهريًا</span><output data-out="rides">20</output></label>
+                <input id="calc-rides" type="range" min="1" max="60" step="1" value="20" />
+              </div>
+            </div>
+            <div class="calc-results" data-calc-results aria-live="polite"></div>
+          </div>        </div>
       </section>
 
       <!-- ===== 06 Business ===== -->
