@@ -256,7 +256,7 @@
       '<header class="site-header">' +
       '<div class="container bar">' +
       '<a class="brand" href="index.html" aria-label="SUMER">' +
-      '<img src="assets/img/logo-mark.svg" width="38" height="38" alt="" />' +
+      '<img class="brand-seal" src="assets/img/logo-seal-192.png" width="44" height="44" alt="" />' +
       '<span class="brand-name"><img class="wordmark" src="assets/img/wordmark-gold.png" width="116" height="20" alt="SUMER" /><small data-i18n="brand_tagline">سومر للتنقّل الذكي</small></span>' +
       "</a>" +
       '<nav class="main-nav" id="main-nav" aria-label="Main" data-i18n-attr="aria-label:nav_label">' +
@@ -332,7 +332,7 @@
       '<footer class="site-footer">' +
       '<div class="container footer-grid">' +
       "<div>" +
-      '<a class="brand" href="index.html"><img src="assets/img/logo-mark.svg" width="38" height="38" alt="" />' +
+      '<a class="brand" href="index.html"><img class="brand-seal" src="assets/img/logo-seal-192.png" width="44" height="44" alt="" />' +
       '<span class="brand-name"><img class="wordmark" src="assets/img/wordmark-gold.png" width="116" height="20" alt="SUMER" /><small data-i18n="brand_tagline">سومر للتنقّل الذكي</small></span></a>' +
       '<p data-i18n="footer_about">من أرض اختُرعت فيها العجلة، نبني تنقّلًا كهربائيًا حضريًا آمنًا ونظيفًا للعراق.</p>' +
       '<div class="socials" data-socials></div>' +

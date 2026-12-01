@@ -1,5 +1,5 @@
 /* SUMER service worker: network-first for pages, cache-first for static assets, never caches the API. */
-const CACHE = "sumer-v4";
+const CACHE = "sumer-v5";
 const PRECACHE = [
   "index.html",
   "about.html",
@@ -15,6 +15,7 @@ const PRECACHE = [
   "assets/img/scooter.png",
   "assets/img/seal-lg.png",
   "assets/img/logo-mark.svg",
+  "assets/img/logo-seal-192.png",
   "assets/img/wordmark-gold.png",
   "assets/img/wordmark-brown.png",
   "assets/data/site.json",

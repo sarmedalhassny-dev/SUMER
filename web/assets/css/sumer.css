@@ -315,6 +315,25 @@ textarea {
   transform: rotate(45deg);
 }
 
+/* The Sumerian cuneiform wheel is the brand mark: it turns slowly beside the wordmark. */
+.brand img.brand-seal {
+  width: 50px;
+  height: 50px;
+  filter: brightness(1.25) saturate(1.1) drop-shadow(0 0 10px rgba(212, 162, 76, 0.35));
+  animation: spin 40s linear infinite;
+}
+
+.brand:hover img.brand-seal {
+  transform: none;
+  animation-duration: 6s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand img.brand-seal {
+    animation: none;
+  }
+}
+
 .brand-name {
   display: flex;
   flex-direction: column;
@@ -3021,8 +3040,40 @@ html[dir="rtl"] .value .n {
   filter: drop-shadow(0 10px 30px rgba(212, 162, 76, 0.25));
 }
 
+/* Full logo lockup: the cuneiform wheel beside the SUMER wordmark. */
+.hero-lockup {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 1.6vw, 22px);
+  direction: ltr;
+  width: fit-content;
+  margin-bottom: 26px;
+}
+
+html[dir="rtl"] .hero-lockup {
+  margin-inline-start: 0;
+}
+
+.hero-lockup .hero-wordmark {
+  margin-bottom: 0;
+}
+
+.hero-seal {
+  width: clamp(64px, 7vw, 100px);
+  height: auto;
+  filter: brightness(1.25) saturate(1.1) drop-shadow(0 8px 24px rgba(212, 162, 76, 0.35));
+  animation: spin 40s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-seal {
+    animation: none;
+  }
+}
+
 @media (max-width: 960px) {
-  .hero-wordmark {
+  .hero-wordmark,
+  .hero-lockup {
     margin-inline: auto;
   }
 }
