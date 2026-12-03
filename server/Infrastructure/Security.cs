@@ -35,14 +35,23 @@ public sealed class Sessions(Db db)
     public const string UserCookie = "sumer_session";
     public const string AdminCookie = "sumer_admin";
 
-    public void SignIn(HttpContext http, string kind, long subjectId)
+    /// <summary>Header the mobile app sends; it receives the token in the response body and uses it as a Bearer token.</summary>
+    public const string MobileClientHeader = "X-Sumer-Client";
+
+    public static bool IsMobile(HttpContext http) =>
+        http.Request.Headers.TryGetValue(MobileClientHeader, out var v) && v == "mobile";
+
+    /// <summary>Creates a session. Browsers get an HttpOnly cookie; the mobile app gets the token returned.</summary>
+    public string? SignIn(HttpContext http, string kind, long subjectId)
     {
         var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
-        var lifetime = kind == "admin" ? TimeSpan.FromHours(12) : TimeSpan.FromDays(30);
+        var mobile = kind == "user" && IsMobile(http);
+        var lifetime = kind == "admin" ? TimeSpan.FromHours(12) : TimeSpan.FromDays(mobile ? 180 : 30);
         var expires = DateTime.UtcNow.Add(lifetime);
         db.Execute("INSERT INTO sessions(token_hash, kind, subject_id, expires_at) VALUES ($h, $k, $s, $e)",
             ("h", HashToken(token)), ("k", kind), ("s", subjectId), ("e", expires.ToString("yyyy-MM-dd HH:mm:ss")));
 
+        if (mobile) return token;
         http.Response.Cookies.Append(CookieName(kind), token, new CookieOptions
         {
             HttpOnly = true,
@@ -51,11 +60,12 @@ public sealed class Sessions(Db db)
             Expires = expires,
             Path = "/",
         });
+        return null;
     }
 
     public void SignOut(HttpContext http, string kind)
     {
-        if (http.Request.Cookies.TryGetValue(CookieName(kind), out var token))
+        if (Token(http, kind) is { } token)
         {
             db.Execute("DELETE FROM sessions WHERE token_hash = $h", ("h", HashToken(token)));
         }
@@ -64,15 +74,24 @@ public sealed class Sessions(Db db)
 
     public long? Current(HttpContext http, string kind)
     {
-        if (!http.Request.Cookies.TryGetValue(CookieName(kind), out var token) || string.IsNullOrEmpty(token)) return null;
+        if (Token(http, kind) is not { } token) return null;
         return db.Scalar<long?>(
             "SELECT subject_id FROM sessions WHERE token_hash = $h AND kind = $k AND expires_at > datetime('now')",
             ("h", HashToken(token)), ("k", kind));
     }
 
+    /// <summary>The session token from the cookie, or (users only) from an "Authorization: Bearer" header.</summary>
+    private static string? Token(HttpContext http, string kind)
+    {
+        if (http.Request.Cookies.TryGetValue(CookieName(kind), out var cookie) && !string.IsNullOrEmpty(cookie)) return cookie;
+        if (kind != "user") return null;
+        var auth = http.Request.Headers.Authorization.ToString();
+        return auth.StartsWith("Bearer ", StringComparison.Ordinal) && auth.Length > 7 ? auth[7..].Trim() : null;
+    }
+
     public void RevokeAll(string kind, long subjectId, HttpContext? keep = null)
     {
-        var keepHash = keep is not null && keep.Request.Cookies.TryGetValue(CookieName(kind), out var t) ? HashToken(t) : "";
+        var keepHash = keep is not null && Token(keep, kind) is { } t ? HashToken(t) : "";
         db.Execute("DELETE FROM sessions WHERE kind = $k AND subject_id = $s AND token_hash <> $keep",
             ("k", kind), ("s", subjectId), ("keep", keepHash));
     }

@@ -102,7 +102,78 @@ public static class Schema
             key   TEXT PRIMARY KEY,
             value TEXT NOT NULL DEFAULT ''
         );
+
+        -- Power-bank stations placed in malls, complexes, colleges, hospitals and government offices.
+        CREATE TABLE IF NOT EXISTS stations (
+            id          INTEGER PRIMARY KEY,
+            code        TEXT NOT NULL UNIQUE COLLATE NOCASE,
+            venue_type  TEXT NOT NULL CHECK (venue_type IN ('mall','complex','college','hospital','government')),
+            name_ar     TEXT NOT NULL, name_en TEXT NOT NULL, name_ku TEXT NOT NULL,
+            address_ar  TEXT NOT NULL DEFAULT '', address_en TEXT NOT NULL DEFAULT '', address_ku TEXT NOT NULL DEFAULT '',
+            lat         REAL NOT NULL,
+            lng         REAL NOT NULL,
+            slots_total INTEGER NOT NULL DEFAULT 12 CHECK (slots_total BETWEEN 1 AND 200),
+            available   INTEGER NOT NULL DEFAULT 8 CHECK (available >= 0),
+            hours       TEXT NOT NULL DEFAULT '10:00-22:00',
+            active      INTEGER NOT NULL DEFAULT 1,
+            sort        INTEGER NOT NULL DEFAULT 0,
+            updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS scooters (
+            id         INTEGER PRIMARY KEY,
+            code       TEXT NOT NULL UNIQUE COLLATE NOCASE,
+            lat        REAL NOT NULL,
+            lng        REAL NOT NULL,
+            battery    INTEGER NOT NULL DEFAULT 100 CHECK (battery BETWEEN 0 AND 100),
+            status     TEXT NOT NULL DEFAULT 'available' CHECK (status IN ('available','in_use','maintenance')),
+            updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS rides (
+            id         INTEGER PRIMARY KEY,
+            user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            scooter_id INTEGER NOT NULL REFERENCES scooters(id),
+            plan_code  TEXT NOT NULL,
+            status     TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','ended')),
+            started_at TEXT NOT NULL DEFAULT (datetime('now')),
+            ended_at   TEXT,
+            minutes    INTEGER,
+            cost_iqd   INTEGER,
+            end_lat    REAL,
+            end_lng    REAL
+        );
+        CREATE INDEX IF NOT EXISTS ix_rides_user ON rides(user_id);
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_rides_active_user ON rides(user_id) WHERE status = 'active';
+
+        CREATE TABLE IF NOT EXISTS charger_rentals (
+            id                INTEGER PRIMARY KEY,
+            user_id           INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            station_id        INTEGER NOT NULL REFERENCES stations(id),
+            return_station_id INTEGER REFERENCES stations(id),
+            status            TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','returned')),
+            started_at        TEXT NOT NULL DEFAULT (datetime('now')),
+            ended_at          TEXT,
+            minutes           INTEGER,
+            cost_iqd          INTEGER
+        );
+        CREATE INDEX IF NOT EXISTS ix_charger_rentals_user ON charger_rentals(user_id);
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_charger_active_user ON charger_rentals(user_id) WHERE status = 'active';
+
+        -- Wallet ledger: the balance is the sum of amounts (top-ups positive, charges negative).
+        CREATE TABLE IF NOT EXISTS wallet_tx (
+            id         INTEGER PRIMARY KEY,
+            user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            amount_iqd INTEGER NOT NULL,
+            kind       TEXT NOT NULL CHECK (kind IN ('topup','ride','charger','refund')),
+            method     TEXT,
+            ref_id     INTEGER,
+            created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        CREATE INDEX IF NOT EXISTS ix_wallet_user ON wallet_tx(user_id);
         """;
+
+    public static readonly string[] VenueTypes = ["mall", "complex", "college", "hospital", "government"];
 
     /// <summary>Settings shown on the public site. Admins can edit them from the dashboard.</summary>
     public static readonly (string Key, string Value)[] DefaultSettings =
@@ -121,6 +192,11 @@ public static class Schema
         ("max_speed_kmh", "25"),
         ("range_km", "40"),
         ("min_age", "18"),
+        // Portable charger (power bank) pricing, all in IQD.
+        ("charger_free_minutes", "10"),
+        ("charger_hour_iqd", "1000"),
+        ("charger_day_cap_iqd", "5000"),
+        ("charger_deposit_iqd", "15000"),
     ];
 
     public static void Initialize(Db db, IConfiguration config, ILogger logger, string dataDir)
@@ -139,6 +215,8 @@ public static class Schema
 
         SeedPlans(db);
         SeedZones(db);
+        SeedStations(db);
+        SeedScooters(db);
         SeedAdmin(db, config, logger, dataDir);
         db.Execute("DELETE FROM sessions WHERE expires_at < datetime('now')");
     }
@@ -206,6 +284,59 @@ public static class Schema
         {
             db.Execute("INSERT INTO zones(name_ar, name_en, name_ku, geojson, sort) VALUES ($ar, $en, $ku, $geo, $sort)",
                 ("ar", z.Ar), ("en", z.En), ("ku", z.Ku), ("geo", z.Geo), ("sort", ++sort));
+        }
+    }
+
+    private static void SeedStations(Db db)
+    {
+        if (db.Scalar<long>("SELECT COUNT(*) FROM stations") > 0) return;
+
+        // Approximate locations of well-known Baghdad venues; refine them from the admin dashboard.
+        var stations = new (string Type, string Ar, string En, string Ku, string AddrAr, string AddrEn, double Lat, double Lng, int Slots, int Avail, string Hours)[]
+        {
+            ("mall", "بغداد مول", "Baghdad Mall", "بەغدا مۆڵ", "الحارثية – الطابق الأرضي قرب المدخل الرئيسي", "Harthiya – ground floor by the main entrance", 33.3133, 44.3570, 16, 11, "10:00-23:00"),
+            ("mall", "المنصور مول", "Mansour Mall", "مەنسور مۆڵ", "المنصور – قرب صالة الطعام", "Al-Mansour – next to the food court", 33.3168, 44.3440, 16, 9, "10:00-23:00"),
+            ("mall", "زيونة مول", "Zayouna Mall", "زەیونە مۆڵ", "زيونة – الطابق الأول", "Zayouna – first floor", 33.3332, 44.4530, 12, 7, "10:00-23:00"),
+            ("mall", "بابليون مول", "Babylon Mall", "بابلیۆن مۆڵ", "الكرادة – الجادرية", "Karrada – Jadriya", 33.2985, 44.4190, 12, 6, "10:00-23:00"),
+            ("complex", "مجمع بوابة العراق", "Iraq Gate Complex", "کۆمەڵگەی دەروازەی عێراق", "مكتب الاستقبال – البوابة الرئيسية", "Reception – main gate", 33.3010, 44.3390, 12, 8, "00:00-24:00"),
+            ("complex", "مجمع بسماية السكني", "Bismayah New City", "شاری نوێی بسمایە", "المركز التجاري – الحي الأول", "Commercial centre – district 1", 33.1650, 44.6120, 12, 10, "08:00-24:00"),
+            ("college", "جامعة بغداد – الجادرية", "University of Baghdad – Jadriya", "زانکۆی بەغدا – جادریە", "المكتبة المركزية", "Central library", 33.2740, 44.3785, 20, 14, "07:30-18:00"),
+            ("college", "الجامعة المستنصرية", "Al-Mustansiriya University", "زانکۆی موستەنسیریە", "رئاسة الجامعة – القاعة الكبرى", "Presidency – main hall", 33.3445, 44.3915, 16, 9, "07:30-17:00"),
+            ("college", "الجامعة التكنولوجية", "University of Technology", "زانکۆی تەکنەلۆجی", "مبنى الخدمات الطلابية", "Student services building", 33.3130, 44.4465, 12, 5, "07:30-17:00"),
+            ("hospital", "مدينة الطب", "Medical City", "شاری پزیشکی", "استعلامات مستشفى بغداد التعليمي", "Baghdad Teaching Hospital reception", 33.3485, 44.3830, 16, 12, "00:00-24:00"),
+            ("hospital", "مستشفى اليرموك التعليمي", "Al-Yarmouk Teaching Hospital", "نەخۆشخانەی یەرموک", "صالة الانتظار – الطوارئ", "Emergency waiting hall", 33.2960, 44.3460, 12, 7, "00:00-24:00"),
+            ("government", "أمانة بغداد", "Baghdad Mayoralty", "شارەوانی بەغدا", "قاعة مراجعة المواطنين", "Citizens' service hall", 33.3340, 44.4000, 12, 8, "08:00-15:00"),
+            ("government", "دائرة الأحوال المدنية – المنصور", "Civil Status Directorate – Mansour", "بەڕێوەبەرایەتی باری شارستانی – مەنسور", "صالة البطاقة الوطنية", "National ID hall", 33.3195, 44.3510, 12, 6, "08:00-14:00"),
+        };
+
+        var n = 0;
+        foreach (var s in stations)
+        {
+            n++;
+            db.Execute("""
+                INSERT INTO stations(code, venue_type, name_ar, name_en, name_ku, address_ar, address_en, address_ku, lat, lng, slots_total, available, hours, sort)
+                VALUES ($code, $t, $ar, $en, $ku, $aar, $aen, $aen, $lat, $lng, $slots, $avail, $hours, $sort)
+                """,
+                ("code", $"ST-{n:00}"), ("t", s.Type), ("ar", s.Ar), ("en", s.En), ("ku", s.Ku), ("aar", s.AddrAr), ("aen", s.AddrEn),
+                ("lat", s.Lat), ("lng", s.Lng), ("slots", s.Slots), ("avail", s.Avail), ("hours", s.Hours), ("sort", n));
+        }
+    }
+
+    private static void SeedScooters(Db db)
+    {
+        if (db.Scalar<long>("SELECT COUNT(*) FROM scooters") > 0) return;
+
+        // Spread a demo fleet around the service areas (deterministic so every install looks the same).
+        var centres = new (double Lat, double Lng)[] { (33.3150, 44.3450), (33.3110, 44.3740), (33.2730, 44.3780), (33.3010, 44.3390) };
+        var rng = new Random(1042);
+        for (var i = 0; i < 28; i++)
+        {
+            var c = centres[i % centres.Length];
+            db.Execute("INSERT INTO scooters(code, lat, lng, battery) VALUES ($code, $lat, $lng, $b)",
+                ("code", $"SM-{1001 + i}"),
+                ("lat", Math.Round(c.Lat + (rng.NextDouble() - 0.5) * 0.012, 6)),
+                ("lng", Math.Round(c.Lng + (rng.NextDouble() - 0.5) * 0.014, 6)),
+                ("b", rng.Next(35, 100)));
         }
     }
 

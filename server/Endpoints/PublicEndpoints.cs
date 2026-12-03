@@ -24,6 +24,7 @@ public static class PublicEndpoints
             settings = LoadSettings(db),
             plans = LoadPlans(db, onlyActive: true),
             zones = LoadZones(db, onlyActive: true),
+            stations = MobilityEndpoints.LoadStations(db, onlyActive: true),
         }));
 
         api.MapGet("/plans", (Db db) => Results.Ok(LoadPlans(db, onlyActive: true)));

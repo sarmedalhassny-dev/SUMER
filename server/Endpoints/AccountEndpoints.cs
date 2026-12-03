@@ -41,9 +41,11 @@ public static class AccountEndpoints
             if (!Validate.IsEmail(email)) errors["email"] = ["email"];
             if (password.Length < 8 || password.Length > 128) errors["password"] = ["password"];
             if (!req.AcceptTerms) errors["terms"] = ["required"];
-            if (db.Scalar<long>("SELECT COUNT(*) FROM plans WHERE code = $c AND active = 1 AND subscribable = 1", ("c", plan)) == 0)
+            // The mobile app signs up without a plan (pay as you go); the website always picks one.
+            var withPlan = plan.Length > 0 || !Sessions.IsMobile(http);
+            if (withPlan && db.Scalar<long>("SELECT COUNT(*) FROM plans WHERE code = $c AND active = 1 AND subscribable = 1", ("c", plan)) == 0)
                 errors["plan"] = ["plan"];
-            if (!PaymentMethods.Contains(payment)) errors["paymentMethod"] = ["required"];
+            if (withPlan && !PaymentMethods.Contains(payment)) errors["paymentMethod"] = ["required"];
 
             if (errors.Count == 0)
             {
@@ -62,14 +64,15 @@ public static class AccountEndpoints
                 {
                     userId = Convert.ToInt64(cmd.ExecuteScalar());
                 }
+                if (!withPlan) return;
                 using var sub = Db.Build(conn,
                     "INSERT INTO subscriptions(user_id, plan_code, payment_method) VALUES ($u, $plan, $pay)",
                     [("u", userId), ("plan", plan), ("pay", payment)], tx);
                 sub.ExecuteNonQuery();
             });
 
-            sessions.SignIn(http, "user", userId);
-            return Results.Ok(Profile(db, userId));
+            var token = sessions.SignIn(http, "user", userId);
+            return Results.Ok(Profile(db, userId, token));
         });
 
         auth.MapPost("/login", (LoginRequest req, Db db, Sessions sessions, HttpContext http) =>
@@ -86,8 +89,8 @@ public static class AccountEndpoints
                 return Results.Problem(statusCode: 403, title: "blocked");
 
             var id = (long)row["id"]!;
-            sessions.SignIn(http, "user", id);
-            return Results.Ok(Profile(db, id));
+            var token = sessions.SignIn(http, "user", id);
+            return Results.Ok(Profile(db, id, token));
         });
 
         auth.MapPost("/logout", (Sessions sessions, HttpContext http) =>
@@ -181,7 +184,7 @@ public static class AccountEndpoints
 
     private static long UserId(HttpContext http) => (long)http.Items["userId"]!;
 
-    public static object Profile(Db db, long userId)
+    public static Dictionary<string, object?> Profile(Db db, long userId, string? token = null)
     {
         var user = db.QuerySingle(
             "SELECT id, full_name AS fullName, phone, email, status, created_at AS createdAt FROM users WHERE id = $id",
@@ -197,7 +200,17 @@ public static class AccountEndpoints
             SELECT id, doc_type AS docType, original_name AS originalName, status, created_at AS createdAt
             FROM documents WHERE user_id = $id ORDER BY id DESC
             """, ("id", userId));
-        return new { user, subscriptions, documents };
+        var profile = new Dictionary<string, object?>
+        {
+            ["user"] = user,
+            ["subscriptions"] = subscriptions,
+            ["documents"] = documents,
+            ["balanceIqd"] = MobilityEndpoints.Balance(db, userId),
+            ["activeRide"] = MobilityEndpoints.ActiveRide(db, userId),
+            ["activeRental"] = MobilityEndpoints.ActiveRental(db, userId),
+        };
+        if (token is not null) profile["token"] = token;
+        return profile;
     }
 
     /// <summary>Checks the file signature so a renamed executable cannot pass as an image.</summary>

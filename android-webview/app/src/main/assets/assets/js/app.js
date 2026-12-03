@@ -237,9 +237,9 @@
   /* ---------- Header & footer ---------- */
   const NAV = [
     { href: "index.html", key: "nav_home", ar: "الرئيسية", page: "home" },
-    { href: "index.html#how", key: "nav_how", ar: "كيف تعمل", page: "how" },
     { href: "index.html#pricing", key: "nav_pricing", ar: "الأسعار", page: "pricing" },
     { href: "cities.html", key: "nav_cities", ar: "مناطق الخدمة", page: "cities" },
+    { href: "charge.html", key: "nav_chargers", ar: "شواحن محمولة", page: "charge" },
     { href: "index.html#business", key: "nav_business", ar: "للشركات", page: "business" },
     { href: "about.html", key: "nav_about", ar: "من نحن", page: "about" },
   ];
@@ -341,6 +341,7 @@
       '<li><a href="index.html#how" data-i18n="nav_how">كيف تعمل</a></li>' +
       '<li><a href="index.html#pricing" data-i18n="nav_pricing">الأسعار</a></li>' +
       '<li><a href="cities.html" data-i18n="nav_cities">مناطق الخدمة</a></li>' +
+      '<li><a href="charge.html" data-i18n="nav_chargers">شواحن محمولة</a></li>' +
       '<li><a href="about.html" data-i18n="nav_about">من نحن</a></li>' +
       "</ul></div>" +
       "<div><h4 data-i18n=\"footer_account\">الحساب</h4><ul>" +

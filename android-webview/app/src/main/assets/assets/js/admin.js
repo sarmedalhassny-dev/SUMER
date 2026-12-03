@@ -121,6 +121,11 @@
           ["وثائق بانتظار المراجعة", s.documentsPending],
           ["طلبات شركات جديدة", s.leadsNew],
           ["مناطق خدمة فعّالة", s.zonesActive],
+          ["سكوترات متاحة", s.scootersAvailable],
+          ["رحلات اليوم", s.ridesToday],
+          ["محطات شواحن فعّالة", s.stationsActive],
+          ["شواحن متاحة بالمحطات", s.powerbanksAvailable],
+          ["شواحن مستأجرة الآن", s.chargersActive],
           ["إيراد شهري متوقع (د.ع)", num(s.monthlyRevenueIqd)],
         ]
           .map((k) => '<div class="kpi"><span>' + k[0] + "</span><strong>" + (typeof k[1] === "number" ? num(k[1]) : k[1]) + "</strong></div>")
@@ -344,6 +349,190 @@
       if (all.getLayers().length && all.getBounds().isValid()) map.fitBounds(all.getBounds(), { padding: [30, 30] });
     },
 
+    async stations() {
+      const VENUES = { mall: "مول", complex: "مجمع سكني", college: "جامعة / كلية", hospital: "مستشفى", government: "دائرة حكومية" };
+      view.innerHTML =
+        head("محطات الشواحن المحمولة", '<button class="btn btn-gold btn-sm" data-st-new>محطة جديدة</button>') +
+        '<p class="muted">اسحب الدبوس على الخريطة لتغيير موقع المحطة، أو اضغط على الخريطة بعد «محطة جديدة» لتحديد مكانها. التعديلات تظهر مباشرة في الموقع والتطبيق.</p>' +
+        '<div class="panel" style="padding:8px"><div id="st-admin-map" style="height:380px;border-radius:12px"></div></div>' +
+        '<div data-st-list></div>';
+
+      let stations = await api("/api/admin/stations");
+      let placing = false;
+      const map = L.map("st-admin-map").setView([33.31, 44.39], 11);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap" }).addTo(map);
+      const pins = L.featureGroup().addTo(map);
+
+      function drawPins() {
+        pins.clearLayers();
+        stations.forEach((s) => {
+          L.marker([s.lat, s.lng], { draggable: true, opacity: s.active ? 1 : 0.5, title: s.nameAr })
+            .bindTooltip(s.nameAr + " — " + s.available + "/" + s.slotsTotal)
+            .on("dragend", async (e) => {
+              const p = e.target.getLatLng();
+              await api("/api/admin/stations/" + s.id, { method: "PUT", body: { lat: +p.lat.toFixed(6), lng: +p.lng.toFixed(6) } });
+              s.lat = p.lat;
+              s.lng = p.lng;
+              toast("تم تحديث موقع «" + s.nameAr + "».", "success");
+            })
+            .addTo(pins);
+        });
+      }
+
+      function render() {
+        $("[data-st-list]").innerHTML = table(
+          [
+            { label: "الرمز", render: (s) => '<span class="latin">' + esc(s.code) + "</span>" },
+            { label: "الاسم", render: (s) => '<input class="input" data-f="nameAr" value="' + esc(s.nameAr) + '" style="min-width:180px" /><br><input class="input" data-f="nameEn" dir="ltr" value="' + esc(s.nameEn) + '" style="min-width:180px;margin-top:4px" />' },
+            { label: "النوع", render: (s) => '<select class="input" data-f="venueType">' + Object.keys(VENUES).map((k) => '<option value="' + k + '"' + (k === s.venueType ? " selected" : "") + ">" + VENUES[k] + "</option>").join("") + "</select>" },
+            { label: "متاح / السعة", render: (s) => '<input class="input" type="number" min="0" data-f="available" value="' + s.available + '" style="width:70px" /> / <input class="input" type="number" min="1" max="200" data-f="slotsTotal" value="' + s.slotsTotal + '" style="width:70px" />' },
+            { label: "الدوام", render: (s) => '<input class="input" data-f="hours" dir="ltr" value="' + esc(s.hours) + '" style="width:120px" />' },
+            { label: "فعّالة", render: (s) => '<input type="checkbox" data-f="active"' + (s.active ? " checked" : "") + " />" },
+            { label: "", render: (s) => '<button class="btn btn-gold btn-sm" data-st-save>حفظ</button> <button class="btn btn-outline btn-sm" data-st-locate>على الخريطة</button> <button class="btn btn-outline btn-sm" data-st-del>حذف</button>' },
+          ],
+          stations,
+          "لا توجد محطات."
+        );
+        $$("[data-st-list] tbody tr").forEach((tr, i) => (tr.dataset.id = stations[i].id));
+      }
+
+      async function reload() {
+        stations = await api("/api/admin/stations");
+        render();
+        drawPins();
+      }
+
+      map.on("click", async (e) => {
+        if (!placing) return;
+        placing = false;
+        map.getContainer().style.cursor = "";
+        const name = prompt("اسم المحطة بالعربية:", "محطة جديدة");
+        if (!name) return;
+        try {
+          await api("/api/admin/stations", { method: "POST", body: { nameAr: name, venueType: "mall", lat: +e.latlng.lat.toFixed(6), lng: +e.latlng.lng.toFixed(6), slotsTotal: 12, available: 6 } });
+          toast("تمت إضافة المحطة. عدّل نوعها وتفاصيلها من الجدول.", "success");
+          await reload();
+        } catch (err) {
+          toast("تعذّرت الإضافة.", "error");
+        }
+      });
+
+      if (view._stHandler) view.removeEventListener("click", view._stHandler);
+      view._stHandler = async (e) => {
+        if (e.target.closest("[data-st-new]")) {
+          placing = true;
+          map.getContainer().style.cursor = "crosshair";
+          toast("اضغط على الخريطة لتحديد مكان المحطة الجديدة.");
+          return;
+        }
+        const tr = e.target.closest("tr[data-id]");
+        if (!tr) return;
+        const id = Number(tr.dataset.id);
+        const s = stations.find((x) => x.id === id);
+        try {
+          if (e.target.closest("[data-st-save]")) {
+            const body = {};
+            $$("[data-f]", tr).forEach((i) => (body[i.dataset.f] = i.type === "checkbox" ? i.checked : i.type === "number" ? Number(i.value) : i.value));
+            await api("/api/admin/stations/" + id, { method: "PUT", body });
+            toast("تم حفظ المحطة.", "success");
+            await reload();
+          } else if (e.target.closest("[data-st-locate]")) {
+            map.setView([s.lat, s.lng], 16);
+            map.getContainer().scrollIntoView({ behavior: "smooth", block: "center" });
+          } else if (e.target.closest("[data-st-del]")) {
+            if (!confirm("حذف المحطة «" + s.nameAr + "»؟")) return;
+            const res = await api("/api/admin/stations/" + id, { method: "DELETE" });
+            toast(res.deactivated ? "للمحطة سجل إيجارات، فتم إيقافها بدل حذفها." : "تم حذف المحطة.", "success");
+            await reload();
+          }
+        } catch (err) {
+          toast("تعذّر تنفيذ العملية.", "error");
+        }
+      };
+      view.addEventListener("click", view._stHandler);
+
+      render();
+      drawPins();
+      if (pins.getLayers().length) map.fitBounds(pins.getBounds(), { padding: [30, 30] });
+    },
+
+    async fleet() {
+      const [scooters, rides, rentals] = await Promise.all([
+        api("/api/admin/scooters"),
+        api("/api/admin/rides"),
+        api("/api/admin/charger-rentals"),
+      ]);
+      const ST = { available: ["متاح", "ok"], in_use: ["بالرحلة", "info"], maintenance: ["صيانة", "bad"], ended: ["منتهية", "info"], active: ["جارية", "ok"], returned: ["مُرجَع", "info"] };
+      const tag = (s) => '<span class="pill ' + ((ST[s] || [])[1] || "") + '">' + ((ST[s] || [])[0] || esc(s)) + "</span>";
+      const mins = (m) => (m == null ? "—" : num(m) + " د");
+      const iqd = (v) => (v == null ? "—" : num(v) + " د.ع");
+      view.innerHTML =
+        head("الأسطول والرحلات") +
+        '<h3 style="font-size:1rem">آخر الرحلات</h3>' +
+        table(
+          [
+            { label: "#", render: (r) => r.id },
+            { label: "الراكب", render: (r) => esc(r.fullName) + '<br><small class="ltr muted">' + esc(r.phone) + "</small>" },
+            { label: "السكوتر", render: (r) => '<span class="latin">' + esc(r.scooterCode) + "</span>" },
+            { label: "الخطة", render: (r) => esc(r.planCode) },
+            { label: "الحالة", render: (r) => tag(r.status) },
+            { label: "البداية", render: (r) => date(r.startedAt) },
+            { label: "المدة", render: (r) => mins(r.minutes) },
+            { label: "المبلغ", render: (r) => iqd(r.costIqd) },
+          ],
+          rides.slice(0, 50),
+          "لا توجد رحلات بعد."
+        ) +
+        '<h3 style="font-size:1rem;margin-top:28px">إيجارات الشواحن</h3>' +
+        table(
+          [
+            { label: "#", render: (r) => r.id },
+            { label: "المستأجر", render: (r) => esc(r.fullName) + '<br><small class="ltr muted">' + esc(r.phone) + "</small>" },
+            { label: "من", render: (r) => esc(r.stationNameAr) },
+            { label: "أُرجع إلى", render: (r) => esc(r.returnNameAr || "—") },
+            { label: "الحالة", render: (r) => tag(r.status) },
+            { label: "البداية", render: (r) => date(r.startedAt) },
+            { label: "المدة", render: (r) => mins(r.minutes) },
+            { label: "المبلغ", render: (r) => iqd(r.costIqd) },
+          ],
+          rentals.slice(0, 50),
+          "لا توجد إيجارات بعد."
+        ) +
+        '<h3 style="font-size:1rem;margin-top:28px">السكوترات (' + scooters.length + ")</h3>" +
+        table(
+          [
+            { label: "الرمز", render: (s) => '<span class="latin">' + esc(s.code) + "</span>" },
+            { label: "البطارية", render: (s) => '<span class="latin">' + s.battery + "%</span>" },
+            { label: "الحالة", render: (s) => tag(s.status) },
+            {
+              label: "",
+              render: (s) =>
+                s.status === "in_use"
+                  ? ""
+                  : '<button class="btn btn-outline btn-sm" data-scooter="' + s.id + '" data-to="' + (s.status === "maintenance" ? "available" : "maintenance") + '">' +
+                    (s.status === "maintenance" ? "إرجاع للخدمة" : "إرسال للصيانة") + "</button>" +
+                    (s.battery < 100 ? ' <button class="btn btn-outline btn-sm" data-scooter="' + s.id + '" data-charge>شحن 100%</button>' : ""),
+            },
+            { label: "آخر تحديث", render: (s) => date(s.updatedAt) },
+          ],
+          scooters,
+          "لا توجد سكوترات."
+        );
+      if (view._fleetHandler) view.removeEventListener("click", view._fleetHandler);
+      view._fleetHandler = async (e) => {
+        const b = e.target.closest("[data-scooter]");
+        if (!b) return;
+        try {
+          await api("/api/admin/scooters/" + b.dataset.scooter, { method: "PATCH", body: b.hasAttribute("data-charge") ? { battery: 100 } : { status: b.dataset.to } });
+          toast("تم التحديث.", "success");
+          go("fleet");
+        } catch (err) {
+          toast("تعذّر التحديث.", "error");
+        }
+      };
+      view.addEventListener("click", view._fleetHandler);
+    },
+
     async plans() {
       const plans = await api("/api/admin/plans");
       view.innerHTML =
@@ -403,6 +592,7 @@
         ["التواصل", [["support_email", "بريد الدعم"], ["support_phone", "هاتف الدعم"], ["whatsapp", "رقم واتساب (دولي)"]]],
         ["روابط التطبيق", [["app_store_url", "رابط App Store"], ["play_store_url", "رابط Google Play"]]],
         ["التواصل الاجتماعي", [["instagram_url", "Instagram"], ["linkedin_url", "LinkedIn"], ["x_url", "X"]]],
+        ["أسعار الشواحن المحمولة (د.ع)", [["charger_free_minutes", "دقائق مجانية"], ["charger_hour_iqd", "سعر الساعة"], ["charger_day_cap_iqd", "الحد الأقصى باليوم"], ["charger_deposit_iqd", "الرصيد المطلوب بالمحفظة"]]],
         ["أرقام الصفحة الرئيسية", [["stat_trips", "عدد الرحلات"], ["stat_satisfaction", "نسبة الرضا"], ["stat_arrival_min", "دقائق الوصول"], ["max_speed_kmh", "السرعة القصوى (كم/س)"], ["range_km", "المدى (كم)"], ["min_age", "العمر الأدنى"]]],
       ];
       view.innerHTML =

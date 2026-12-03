@@ -81,6 +81,7 @@ app.UseRateLimiter();
 // ---- API ----
 app.MapPublicEndpoints();
 app.MapAccountEndpoints(uploadsDir);
+app.MapMobilityEndpoints();
 app.MapAdminEndpoints(uploadsDir);
 
 // Unknown API routes return JSON 404; unknown pages get the site's 404 page.

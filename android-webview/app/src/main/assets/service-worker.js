@@ -1,9 +1,11 @@
 /* SUMER service worker: network-first for pages, cache-first for static assets, never caches the API. */
-const CACHE = "sumer-v5";
+const CACHE = "sumer-v6";
 const PRECACHE = [
   "index.html",
   "about.html",
   "cities.html",
+  "charge.html",
+  "assets/js/charge.js",
   "subscribe.html",
   "404.html",
   "assets/css/sumer.css",

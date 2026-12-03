@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title data-i18n="ch_meta_title">SUMER | شواحن محمولة</title>
+    <meta name="description" data-i18n-attr="content:ch_meta_desc" content="استأجر شاحن موبايل محمول من محطات SUMER في المولات والمجمعات والكليات والمستشفيات والدوائر الحكومية، وأرجعه في أي محطة." />
+    <meta name="theme-color" content="#0c1322" />
+    <link rel="icon" type="image/png" href="assets/img/logo-seal-192.png" />
+    <link rel="apple-touch-icon" href="icons/icon-192.png" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <link rel="stylesheet" href="assets/css/sumer.css" />
+  </head>
+  <body data-page="charge">
+    <a class="skip-link" href="#main" data-i18n="skip">تخطَّ إلى المحتوى</a>
+    <div data-site-header style="min-height: 72px; background: #0c1322"></div>
+
+    <main id="main">
+      <!-- ===== Hero ===== -->
+      <section class="page-hero ch-hero">
+        <img class="hero-watermark" src="assets/img/wordmark-gold.png" alt="" aria-hidden="true" width="940" height="162" />
+        <div class="container ch-hero-grid">
+          <div>
+            <p class="eyebrow" data-i18n="ch_eyebrow">شواحن SUMER المحمولة</p>
+            <h1 data-i18n="ch_title">موبايلك خلص شحنه؟ <span class="accent">خذ شاحن من أقرب محطة.</span></h1>
+            <p class="lead" data-i18n="ch_lead">محطات شحن ذكية داخل المولات والمجمعات والكليات والمستشفيات والدوائر الحكومية. امسح الرمز من التطبيق، خذ الشاحن معك، وأرجعه في أي محطة SUMER.</p>
+            <div class="ch-hero-actions">
+              <a class="btn btn-gold" href="#stations" data-i18n="ch_find">اعثر على محطة</a>
+              <a class="btn btn-light" href="#ch-pricing" data-i18n="ch_see_prices">الأسعار</a>
+            </div>
+            <ul class="ch-plugs" aria-label="Cables">
+              <li>USB-C</li><li>Lightning</li><li>Micro-USB</li><li data-i18n="ch_fast">شحن سريع 20W</li>
+            </ul>
+          </div>
+
+          <!-- Illustrated station: a kiosk holding power banks, with one being taken out. -->
+          <div class="ch-kiosk" aria-hidden="true">
+            <div class="kiosk-body">
+              <div class="kiosk-head">
+                <img src="assets/img/logo-seal-192.png" alt="" width="40" height="40" />
+                <img src="assets/img/wordmark-gold.png" alt="" class="kiosk-word" />
+              </div>
+              <div class="kiosk-screen"><b data-ch-total>112</b><span data-i18n="ch_kiosk_ready">شاحن جاهز</span></div>
+              <div class="kiosk-slots">
+                <i class="full"></i><i class="full"></i><i class="full"></i>
+                <i class="full"></i><i class="out"></i><i class="full"></i>
+                <i class="full"></i><i class="full"></i><i></i>
+                <i class="full"></i><i></i><i class="full"></i>
+              </div>
+            </div>
+            <div class="powerbank">
+              <span class="pb-led"></span><span class="pb-led"></span><span class="pb-led"></span><span class="pb-led dim"></span>
+              <img src="assets/img/logo-seal-192.png" alt="" width="34" height="34" />
+            </div>
+            <div class="glass ch-chip c1"><span class="dot"></span><span data-i18n="ch_chip_return">أرجعه بأي محطة</span></div>
+            <div class="glass ch-chip c2"><b>10</b><span data-i18n="ch_chip_free">دقائق مجانًا</span></div>
+          </div>
+        </div>
+        <div class="zig-edge"></div>
+      </section>
+
+      <!-- ===== Numbers ===== -->
+      <section class="section tight">
+        <div class="container">
+          <div class="bignums reveal">
+            <div class="bignum"><strong data-ch-stations>13</strong><span data-i18n="ch_stat_stations">محطة في بغداد</span></div>
+            <div class="bignum"><strong data-ch-available>112</strong><span data-i18n="ch_stat_available">شاحن متاح الآن</span></div>
+            <div class="bignum"><strong>3</strong><span data-i18n="ch_stat_cables">أنواع كابلات بكل شاحن</span></div>
+            <div class="bignum"><strong>24/7</strong><span data-i18n="ch_stat_hours">في المستشفيات والمجمعات</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== How ===== -->
+      <section class="section paper" id="ch-how">
+        <div class="container">
+          <div class="head-row reveal">
+            <div>
+              <p class="label"><span class="no">01</span><span data-i18n="ch_how_eyebrow">كيف تعمل</span></p>
+              <h2 class="display" data-i18n="ch_how_title">ثلاث خطوات وتكمل يومك</h2>
+            </div>
+            <p data-i18n="ch_how_desc">نفس حساب SUMER ونفس المحفظة اللي تستخدمها للسكوتر.</p>
+          </div>
+          <div class="timeline ch-timeline">
+            <div class="tl reveal"><span class="n">01</span><h3 data-i18n="ch_how_1_t">امسح رمز المحطة</h3><p data-i18n="ch_how_1_d">افتح تطبيق SUMER واختر «شواحن»، ثم امسح رمز QR على المحطة.</p></div>
+            <div class="tl reveal d1"><span class="n">02</span><h3 data-i18n="ch_how_2_t">اسحب الشاحن واشحن وأنت تتحرك</h3><p data-i18n="ch_how_2_d">كل شاحن فيه ثلاث كابلات مدمجة ويكفي لشحن الموبايل مرتين تقريبًا.</p></div>
+            <div class="tl reveal d2"><span class="n">03</span><h3 data-i18n="ch_how_3_t">أرجعه في أي محطة</h3><p data-i18n="ch_how_3_d">ادفعه في أي فتحة فارغة بأي محطة SUMER، والمبلغ يُحسب تلقائيًا من محفظتك.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== Venues ===== -->
+      <section class="section dark" id="venues">
+        <div class="container">
+          <div class="head-row reveal">
+            <div>
+              <p class="label"><span class="no">02</span><span data-i18n="ch_venues_eyebrow">وين تلقانا</span></p>
+              <h2 class="display" data-i18n="ch_venues_title">بالأماكن اللي تقضي بيها وقتك</h2>
+            </div>
+            <p data-i18n="ch_venues_desc">اختر نوع المكان لتشوف محطاته على الخريطة.</p>
+          </div>
+          <div class="venues" data-venues>
+            <button type="button" class="venue reveal" data-venue="mall">
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8 18h32l-3 22H11z"/><path d="M17 18v-4a7 7 0 0 1 14 0v4"/></svg>
+              <h3 data-i18n="venue_mall">المولات</h3><p data-i18n="venue_mall_d">تسوّق براحتك وموبايلك يشحن.</p><span class="venue-count" data-count="mall">0</span>
+            </button>
+            <button type="button" class="venue reveal d1" data-venue="complex">
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 42V16l12-6v32M18 42V6l14 6v30M32 42V20l10 4v18M4 42h40"/></svg>
+              <h3 data-i18n="venue_complex">المجمعات السكنية</h3><p data-i18n="venue_complex_d">محطة قرب بابك على مدار الساعة.</p><span class="venue-count" data-count="complex">0</span>
+            </button>
+            <button type="button" class="venue reveal d2" data-venue="college">
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 18 24 8l20 10-20 10z"/><path d="M12 22v10c0 3 5 6 12 6s12-3 12-6V22M44 18v12"/></svg>
+              <h3 data-i18n="venue_college">الجامعات والكليات</h3><p data-i18n="venue_college_d">ما يطفي موبايلك قبل المحاضرة.</p><span class="venue-count" data-count="college">0</span>
+            </button>
+            <button type="button" class="venue reveal d3" data-venue="hospital">
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="6" y="10" width="36" height="32" rx="3"/><path d="M24 18v16M16 26h16"/></svg>
+              <h3 data-i18n="venue_hospital">المستشفيات</h3><p data-i18n="venue_hospital_d">ابقَ على تواصل مع أهلك وقت الانتظار.</p><span class="venue-count" data-count="hospital">0</span>
+            </button>
+            <button type="button" class="venue reveal d4" data-venue="government">
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 16 24 6l20 10zM8 20v16M16 20v16M32 20v16M40 20v16M24 20v16M4 42h40M6 38h36"/></svg>
+              <h3 data-i18n="venue_government">الدوائر الحكومية</h3><p data-i18n="venue_government_d">معاملتك طوّلت؟ شاحنك جاهز.</p><span class="venue-count" data-count="government">0</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== Map ===== -->
+      <section class="section tight" id="stations">
+        <div class="container">
+          <div class="head-row reveal">
+            <div>
+              <p class="label"><span class="no">03</span><span data-i18n="ch_map_eyebrow">المحطات</span></p>
+              <h2 class="display" data-i18n="ch_map_title">كل المحطات وعدد الشواحن المتاحة</h2>
+            </div>
+          </div>
+          <div class="chips" role="group" data-filter>
+            <button type="button" class="chip active" data-type="" data-i18n="venue_all">الكل</button>
+            <button type="button" class="chip" data-type="mall" data-i18n="venue_mall">المولات</button>
+            <button type="button" class="chip" data-type="complex" data-i18n="venue_complex">المجمعات السكنية</button>
+            <button type="button" class="chip" data-type="college" data-i18n="venue_college">الجامعات والكليات</button>
+            <button type="button" class="chip" data-type="hospital" data-i18n="venue_hospital">المستشفيات</button>
+            <button type="button" class="chip" data-type="government" data-i18n="venue_government">الدوائر الحكومية</button>
+          </div>
+          <div class="st-layout">
+            <aside class="card st-panel">
+              <button class="btn btn-gold btn-sm btn-block" type="button" data-nearest><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg><span data-i18n="ch_nearest">أقرب محطة لي</span></button>
+              <div class="alert nearest" role="status" aria-live="polite" data-nearest-out></div>
+              <ul class="st-list" data-stations><li class="skeleton" style="min-height: 240px"></li></ul>
+            </aside>
+            <div class="map-box">
+              <div id="st-map" role="region" aria-label="خريطة محطات الشواحن" data-i18n-attr="aria-label:ch_map_label"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== Pricing ===== -->
+      <section class="section sand" id="ch-pricing">
+        <div class="container">
+          <div class="head-row reveal">
+            <div>
+              <p class="label"><span class="no">04</span><span data-i18n="ch_price_eyebrow">الأسعار</span></p>
+              <h2 class="display" data-i18n="ch_price_title">تدفع على قد ما تستخدم</h2>
+            </div>
+            <p data-i18n="ch_price_desc">بدون اشتراك. المبلغ يُخصم من محفظة SUMER عند إرجاع الشاحن.</p>
+          </div>
+          <div class="ch-prices">
+            <div class="ch-price reveal"><b data-ch-price="charger_free_minutes">10</b><small data-i18n="unit_min_long">دقائق</small><span data-i18n="ch_p_free">أول دقائق مجانًا</span></div>
+            <div class="ch-price featured reveal d1"><b data-ch-price="charger_hour_iqd">1,000</b><small data-i18n="currency">د.ع</small><span data-i18n="ch_p_hour">لكل ساعة بعدها</span></div>
+            <div class="ch-price reveal d2"><b data-ch-price="charger_day_cap_iqd">5,000</b><small data-i18n="currency">د.ع</small><span data-i18n="ch_p_cap">أقصى مبلغ باليوم</span></div>
+            <div class="ch-price reveal d3"><b data-ch-price="charger_deposit_iqd">15,000</b><small data-i18n="currency">د.ع</small><span data-i18n="ch_p_deposit">رصيد مطلوب بالمحفظة (ما ينسحب)</span></div>
+          </div>
+          <p class="muted ch-note" data-i18n="ch_p_note">إذا ما رجّعت الشاحن خلال 5 أيام يُعتبر مُشترى ويُخصم مبلغ الرصيد المطلوب.</p>
+        </div>
+      </section>
+
+      <!-- ===== Host a station ===== -->
+      <section class="section tight">
+        <div class="container">
+          <div class="cta-band reveal">
+            <div>
+              <h2 data-i18n="ch_host_title">تريد محطة SUMER بمكانك؟</h2>
+              <p data-i18n="ch_host_desc">نركّب المحطة ونشغّلها ونصونها مجانًا للمولات والمجمعات والكليات والمستشفيات والدوائر، وتحصل على حصة من الإيرادات.</p>
+            </div>
+            <div class="store-badges"><a class="btn btn-gold" href="index.html#business" data-i18n="ch_host_btn">اطلب محطة</a></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== FAQ ===== -->
+      <section class="section paper">
+        <div class="container">
+          <div class="head-row reveal">
+            <div>
+              <p class="label"><span class="no">05</span><span data-i18n="faq_eyebrow">أسئلة شائعة</span></p>
+              <h2 class="display" data-i18n="ch_faq_title">عن الشواحن المحمولة</h2>
+            </div>
+          </div>
+          <div class="faq" style="max-width: none">
+            <details class="reveal" open>
+              <summary data-i18n="ch_faq_1_q">هل أحتاج اشتراك؟</summary>
+              <p data-i18n="ch_faq_1_a">لا. يكفي حساب SUMER ورصيد بالمحفظة. نفس الحساب يشتغل للسكوتر وللشواحن.</p>
+            </details>
+            <details class="reveal">
+              <summary data-i18n="ch_faq_2_q">هل لازم أرجعه بنفس المحطة؟</summary>
+              <p data-i18n="ch_faq_2_a">لا، أرجعه بأي محطة SUMER فيها فتحة فارغة. التطبيق يبين لك الفتحات الفارغة بكل محطة.</p>
+            </details>
+            <details class="reveal">
+              <summary data-i18n="ch_faq_3_q">كم يشحن الشاحن؟</summary>
+              <p data-i18n="ch_faq_3_a">سعته 5000mAh بشحن سريع 20W، يعني تقريبًا شحنة ونص لمعظم الموبايلات.</p>
+            </details>
+            <details class="reveal">
+              <summary data-i18n="ch_faq_4_q">شنو يصير إذا ضاع الشاحن؟</summary>
+              <p data-i18n="ch_faq_4_a">بعد 5 أيام بدون إرجاع يُعتبر الشاحن مُشترى ويُخصم مبلغ الرصيد المطلوب من محفظتك، ويصير الشاحن إلك.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div data-site-footer></div>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="assets/js/i18n.js"></script>
+    <script src="assets/js/app.js"></script>
+    <script src="assets/js/charge.js"></script>
+  </body>
+</html>

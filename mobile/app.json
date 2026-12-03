@@ -1,0 +1,60 @@
+{
+  "expo": {
+    "name": "SUMER",
+    "slug": "sumer",
+    "scheme": "sumer",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0c1322",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0c1322"
+    },
+    "ios": {
+      "bundleIdentifier": "com.sumer.mobility",
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSCameraUsageDescription": "SUMER uses the camera to scan the QR code on scooters and charging stations.",
+        "NSLocationWhenInUseUsageDescription": "SUMER shows scooters and charging stations near you.",
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": true
+        }
+      }
+    },
+    "android": {
+      "package": "com.sumer.mobility",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0c1322"
+      },
+      "permissions": [
+        "CAMERA",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "SUMER uses the camera to scan the QR code on scooters and charging stations."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "SUMER shows scooters and charging stations near you."
+        }
+      ],
+      "expo-status-bar",
+      "expo-secure-store",
+      "expo-font"
+    ],
+    "extra": {
+      "apiUrl": "http://192.168.100.21:8000"
+    }
+  }
+}

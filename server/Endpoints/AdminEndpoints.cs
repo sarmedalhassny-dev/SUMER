@@ -67,6 +67,12 @@ public static class AdminEndpoints
             documentsPending = db.Scalar<long>("SELECT COUNT(*) FROM documents WHERE status = 'pending'"),
             leadsNew = db.Scalar<long>("SELECT COUNT(*) FROM leads WHERE status = 'new'"),
             zonesActive = db.Scalar<long>("SELECT COUNT(*) FROM zones WHERE active = 1"),
+            stationsActive = db.Scalar<long>("SELECT COUNT(*) FROM stations WHERE active = 1"),
+            powerbanksAvailable = db.Scalar<long>("SELECT COALESCE(SUM(available), 0) FROM stations WHERE active = 1"),
+            chargersActive = db.Scalar<long>("SELECT COUNT(*) FROM charger_rentals WHERE status = 'active'"),
+            scootersAvailable = db.Scalar<long>("SELECT COUNT(*) FROM scooters WHERE status = 'available'"),
+            ridesActive = db.Scalar<long>("SELECT COUNT(*) FROM rides WHERE status = 'active'"),
+            ridesToday = db.Scalar<long>("SELECT COUNT(*) FROM rides WHERE started_at >= date('now')"),
             monthlyRevenueIqd = db.Scalar<long>("""
                 SELECT COALESCE(SUM(p.price_iqd), 0) FROM subscriptions s JOIN plans p ON p.code = s.plan_code
                 WHERE s.status = 'active'
@@ -259,6 +265,9 @@ public static class AdminEndpoints
             }
             return Results.Ok(PublicEndpoints.LoadSettings(db));
         });
+
+        // ---- Stations, scooters, rides, charger rentals ----
+        admin.MapMobilityAdmin();
     }
 
     /// <summary>
