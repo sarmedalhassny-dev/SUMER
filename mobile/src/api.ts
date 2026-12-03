@@ -10,6 +10,8 @@ let token: string | null = null;
 export class ApiError extends Error {
   status: number;
   errors: Record<string, string[]> | null;
+  /** The full JSON error body (e.g. the AI's reason when a parking photo is rejected). */
+  data: any = null;
   constructor(status: number, title: string, errors: Record<string, string[]> | null) {
     super(title);
     this.status = status;
@@ -61,7 +63,41 @@ export async function api<T = any>(path: string, options: { method?: string; bod
   }
 
   const data = (res.headers.get("content-type") || "").includes("json") ? await res.json().catch(() => null) : null;
-  if (!res.ok) throw new ApiError(res.status, (data && data.title) || "http_" + res.status, (data && data.errors) || null);
+  if (!res.ok) {
+    const err = new ApiError(res.status, (data && data.title) || "http_" + res.status, (data && data.errors) || null);
+    err.data = data;
+    throw err;
+  }
+  return data as T;
+}
+
+/** A photo taken in the app, sent as multipart form data. */
+export interface PhotoPart { uri: string; name: string }
+
+/** Multipart POST (photos + fields). React Native streams the files from their local URIs. */
+export async function upload<T = any>(path: string, fields: Record<string, string>, photos: Record<string, PhotoPart>): Promise<T> {
+  const form = new FormData();
+  for (const [k, v] of Object.entries(fields)) form.append(k, v);
+  for (const [k, p] of Object.entries(photos)) form.append(k, { uri: p.uri, name: p.name, type: "image/jpeg" } as any);
+  const headers: Record<string, string> = { Accept: "application/json", "X-Sumer-Client": "mobile" };
+  if (token) headers.Authorization = "Bearer " + token;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 90000); // AI checks can take a little while
+  let res: Response;
+  try {
+    res = await fetch(baseUrl + path, { method: "POST", headers, body: form, signal: controller.signal });
+  } catch {
+    throw new ApiError(0, "network", null);
+  } finally {
+    clearTimeout(timer);
+  }
+  const data = (res.headers.get("content-type") || "").includes("json") ? await res.json().catch(() => null) : null;
+  if (!res.ok) {
+    const err = new ApiError(res.status, (data && data.title) || "http_" + res.status, (data && data.errors) || null);
+    err.data = data;
+    throw err;
+  }
   return data as T;
 }
 

@@ -1,6 +1,9 @@
+import { xar, xen, xku } from "./i18nExtra";
+
 export type Lang = "ar" | "en" | "ku";
 
 const ar = {
+  ...xar,
   tagline: "سومر للتنقّل الذكي",
   // Auth
   welcome_title: "العجلة وُلدت في سومر",
@@ -138,6 +141,7 @@ const ar = {
 type Dict = typeof ar;
 
 const en: Dict = {
+  ...xen,
   tagline: "Smart mobility from Sumer",
   welcome_title: "The wheel was born in Sumer",
   welcome_sub: "Electric scooters and portable phone chargers across Baghdad — in one app.",
@@ -262,6 +266,7 @@ const en: Dict = {
 };
 
 const ku: Dict = {
+  ...xku,
   tagline: "گواستنەوەی زیرەکی سۆمەر",
   welcome_title: "چەرخ لە سۆمەر لەدایک بوو",
   welcome_sub: "سکوتەری کارەبایی و شارژەری مۆبایلی گەڕۆک لە بەغدا — لە یەک ئەپدا.",

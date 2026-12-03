@@ -208,7 +208,11 @@ public static class AccountEndpoints
             ["balanceIqd"] = MobilityEndpoints.Balance(db, userId),
             ["activeRide"] = MobilityEndpoints.ActiveRide(db, userId),
             ["activeRental"] = MobilityEndpoints.ActiveRental(db, userId),
+            ["reservation"] = MobilityEndpoints.ActiveReservation(db, userId),
         };
+        var (kyc, card) = VerifyEndpoints.Load(db, userId);
+        profile["kyc"] = kyc;
+        profile["card"] = card;
         if (token is not null) profile["token"] = token;
         return profile;
     }

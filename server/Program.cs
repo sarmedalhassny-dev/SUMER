@@ -18,9 +18,10 @@ Directory.CreateDirectory(uploadsDir);
 
 builder.Services.AddSingleton(new Db(Path.Combine(dataDir, "sumer.db")));
 builder.Services.AddSingleton<Sessions>();
+builder.Services.AddSingleton<AiVision>();
 builder.Services.AddProblemDetails();
-builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(o => o.MultipartBodyLengthLimit = 6 * 1024 * 1024);
-builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 6 * 1024 * 1024);
+builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(o => o.MultipartBodyLengthLimit = 14 * 1024 * 1024);
+builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 14 * 1024 * 1024);
 
 builder.Services.Configure<ForwardedHeadersOptions>(o =>
 {
@@ -81,7 +82,8 @@ app.UseRateLimiter();
 // ---- API ----
 app.MapPublicEndpoints();
 app.MapAccountEndpoints(uploadsDir);
-app.MapMobilityEndpoints();
+app.MapMobilityEndpoints(uploadsDir);
+app.MapVerifyEndpoints(uploadsDir);
 app.MapAdminEndpoints(uploadsDir);
 
 // Unknown API routes return JSON 404; unknown pages get the site's 404 page.

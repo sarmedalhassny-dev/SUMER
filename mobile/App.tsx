@@ -20,6 +20,10 @@ import WalletScreen from "./src/screens/WalletScreen";
 import ActivityScreen from "./src/screens/ActivityScreen";
 import AccountScreen from "./src/screens/AccountScreen";
 import PlansScreen from "./src/screens/PlansScreen";
+import HowToScreen from "./src/screens/HowToScreen";
+import VerifyScreen from "./src/screens/VerifyScreen";
+import EndRideScreen from "./src/screens/EndRideScreen";
+import ReportScreen from "./src/screens/ReportScreen";
 
 const Stack = createNativeStackNavigator();
 const Tabs = createBottomTabNavigator();
@@ -82,6 +86,21 @@ function Root() {
           <>
             <Stack.Screen name="Main" component={MainTabs} />
             <Stack.Screen name="Scan" component={ScanScreen} options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }} />
+            <Stack.Screen name="HowTo" component={HowToScreen} options={{ presentation: "fullScreenModal", animation: "fade" }} />
+            <Stack.Screen name="Verify" component={VerifyScreen} options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }} />
+            <Stack.Screen name="EndRide" component={EndRideScreen} options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }} />
+            <Stack.Screen
+              name="Report"
+              component={ReportScreen}
+              options={{
+                headerShown: true,
+                presentation: "modal",
+                title: t("report_issue"),
+                headerStyle: { backgroundColor: C.night2 },
+                headerTintColor: C.gold,
+                headerTitleStyle: { fontFamily: F.bold },
+              }}
+            />
             <Stack.Screen
               name="Plans"
               component={PlansScreen}

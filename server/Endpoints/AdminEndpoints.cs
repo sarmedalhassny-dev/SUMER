@@ -67,6 +67,9 @@ public static class AdminEndpoints
             documentsPending = db.Scalar<long>("SELECT COUNT(*) FROM documents WHERE status = 'pending'"),
             leadsNew = db.Scalar<long>("SELECT COUNT(*) FROM leads WHERE status = 'new'"),
             zonesActive = db.Scalar<long>("SELECT COUNT(*) FROM zones WHERE active = 1"),
+            kycReview = db.Scalar<long>("SELECT COUNT(*) FROM kyc WHERE status = 'review'"),
+            parkingReview = db.Scalar<long>("SELECT COUNT(*) FROM parking_checks WHERE ai_status <> 'approved' AND created_at >= date('now', '-7 days')"),
+            issuesNew = db.Scalar<long>("SELECT COUNT(*) FROM issues WHERE status = 'new'"),
             stationsActive = db.Scalar<long>("SELECT COUNT(*) FROM stations WHERE active = 1"),
             powerbanksAvailable = db.Scalar<long>("SELECT COALESCE(SUM(available), 0) FROM stations WHERE active = 1"),
             chargersActive = db.Scalar<long>("SELECT COUNT(*) FROM charger_rentals WHERE status = 'active'"),
@@ -267,7 +270,8 @@ public static class AdminEndpoints
         });
 
         // ---- Stations, scooters, rides, charger rentals ----
-        admin.MapMobilityAdmin();
+        admin.MapMobilityAdmin(uploadsDir);
+        admin.MapVerifyAdmin(uploadsDir);
     }
 
     /// <summary>

@@ -4,7 +4,7 @@ using Sumer.Server.Infrastructure;
 namespace Sumer.Server.Endpoints;
 
 public record StartRideRequest(string? ScooterCode);
-public record EndRideRequest(double? Lat, double? Lng);
+public record IssueRequest(string? Kind, string? ScooterCode, string? Note);
 public record StationRequest(long? StationId, string? StationCode);
 public record TopUpRequest(int? AmountIqd, string? Method);
 public record StationUpsert(string? Code, string? VenueType, string? NameAr, string? NameEn, string? NameKu,
@@ -21,13 +21,19 @@ public static class MobilityEndpoints
     private const int MinBatteryToRide = 15;
     private const int UnlimitedRideMinutes = 45;
 
-    public static void MapMobilityEndpoints(this IEndpointRouteBuilder app)
+    public static void MapMobilityEndpoints(this IEndpointRouteBuilder app, string uploadsDir)
     {
+        var parkingDir = Path.Combine(uploadsDir, "parking");
+        Directory.CreateDirectory(parkingDir);
+
         // ---------- Public ----------
         app.MapGet("/api/stations", (Db db) => Results.Ok(LoadStations(db, onlyActive: true)));
+        // Reserved scooters are hidden from everyone (the rider holding the reservation sees it via /api/me).
         app.MapGet("/api/scooters", (Db db) => Results.Ok(db.Query("""
             SELECT code, lat, lng, battery FROM scooters
-            WHERE status = 'available' AND battery >= $min ORDER BY code
+            WHERE status = 'available' AND battery >= $min
+              AND id NOT IN (SELECT scooter_id FROM reservations WHERE expires_at > datetime('now'))
+            ORDER BY code
             """, ("min", MinBatteryToRide))));
 
         // ---------- Signed-in rider ----------
@@ -79,17 +85,21 @@ public static class MobilityEndpoints
             WHERE r.user_id = $u ORDER BY r.id DESC LIMIT 100
             """, ("u", UserId(http)))));
 
-        me.MapPost("/rides/start", (StartRideRequest req, Db db, HttpContext http) =>
+        me.MapPost("/rides/start", (StartRideRequest req, Db db, HttpContext http, IConfiguration config) =>
         {
             var userId = UserId(http);
             if (Blocked(db, userId)) return Results.Problem(statusCode: 403, title: "blocked");
             if (ActiveRide(db, userId) is not null) return Results.Problem(statusCode: 409, title: "ride_active");
+            if (VerificationProblem(db, userId, config) is { } problem) return problem;
 
             var code = NormalizeCode(req.ScooterCode, "SM-");
             var scooter = db.QuerySingle("SELECT id, status, battery FROM scooters WHERE code = $c", ("c", code));
             if (scooter is null) return Results.Problem(statusCode: 404, title: "scooter_not_found");
             if ((string)scooter["status"]! != "available") return Results.Problem(statusCode: 409, title: "scooter_unavailable");
             if (Convert.ToInt32(scooter["battery"]) < MinBatteryToRide) return Results.Problem(statusCode: 409, title: "scooter_low_battery");
+            if (db.Scalar<long>("SELECT COUNT(*) FROM reservations WHERE scooter_id = $s AND user_id <> $u AND expires_at > datetime('now')",
+                    ("s", scooter["id"]), ("u", userId)) > 0)
+                return Results.Problem(statusCode: 409, title: "scooter_reserved");
 
             var plan = CurrentPlan(db, userId);
             if (plan.Code == "payg" && Balance(db, userId) < plan.UnlockFee + plan.PerMinute * 10)
@@ -105,12 +115,16 @@ public static class MobilityEndpoints
                 using var insert = Db.Build(conn, "INSERT INTO rides(user_id, scooter_id, plan_code) VALUES ($u, $s, $p)",
                     [("u", userId), ("s", scooter["id"]), ("p", plan.Code)], tx);
                 insert.ExecuteNonQuery();
+                using var release = Db.Build(conn, "DELETE FROM reservations WHERE user_id = $u", [("u", userId)], tx);
+                release.ExecuteNonQuery();
                 started = true;
             });
             return started ? Results.Ok(AccountEndpoints.Profile(db, userId)) : Results.Problem(statusCode: 409, title: "scooter_unavailable");
         });
 
-        me.MapPost("/rides/end", (EndRideRequest req, Db db, HttpContext http) =>
+        // Ending a ride: the rider must be inside a service zone and send a photo of the parked, locked scooter.
+        // The photo is checked by AI; a rejected photo can be retaken, or sent for staff review with force=true.
+        me.MapPost("/rides/end", async (HttpRequest request, Db db, HttpContext http, AiVision ai, CancellationToken ct) =>
         {
             var userId = UserId(http);
             var ride = db.QuerySingle("""
@@ -119,10 +133,40 @@ public static class MobilityEndpoints
                 FROM rides r WHERE r.user_id = $u AND r.status = 'active'
                 """, ("u", userId));
             if (ride is null) return Results.Problem(statusCode: 404, title: "no_active_ride");
+            if (!request.HasFormContentType) return Results.BadRequest();
+
+            var form = await request.ReadFormAsync(ct);
+            double? lat = double.TryParse(form["lat"], System.Globalization.CultureInfo.InvariantCulture, out var la) ? la : null;
+            double? lng = double.TryParse(form["lng"], System.Globalization.CultureInfo.InvariantCulture, out var lo) ? lo : null;
+            var force = form["force"] == "true";
+            var hasLocation = lat is > 29 and < 38 && lng is > 38 and < 49; // inside Iraq
+
+            // 1) Service zone (only enforced when zones have been drawn and the phone sent a location).
+            var zone = hasLocation ? ZoneGeo.Find(db, lat!.Value, lng!.Value) : null;
+            if (zone is { Inside: false })
+                return Results.Problem(statusCode: 409, title: "outside_zone", detail: zone.NearestName);
+
+            // 2) Parking photo.
+            var photo = await VerifyEndpoints.ReadJpeg(form.Files.GetFile("photo"), ct);
+            if (photo is null) return Results.Problem(statusCode: 400, title: "photo_required");
+            var verdict = await ai.CheckParking(photo, ct);
+            var approved = verdict is { } v && v.GetProperty("approved").GetBoolean();
+            if (verdict is not null && !approved && !force)
+            {
+                return Results.Json(new
+                {
+                    title = "parking_rejected",
+                    reasonAr = verdict.Value.GetProperty("reason_ar").GetString(),
+                    reasonEn = verdict.Value.GetProperty("reason_en").GetString(),
+                }, statusCode: 422);
+            }
+
+            var photoName = $"{userId}_{ride["id"]}_{Guid.NewGuid():N}.jpg";
+            await File.WriteAllBytesAsync(Path.Combine(parkingDir, photoName), photo, ct);
+            var aiStatus = approved ? "approved" : verdict is null ? "review" : "rejected";
 
             var minutes = Math.Max(1, (int)Math.Ceiling(Convert.ToInt64(ride["seconds"]) / 60.0));
             var cost = RideCost(db, (string)ride["planCode"]!, minutes);
-            var hasLocation = req.Lat is > 29 and < 38 && req.Lng is > 38 and < 49; // inside Iraq
 
             db.Transaction((conn, tx) =>
             {
@@ -134,19 +178,78 @@ public static class MobilityEndpoints
                 Run("""
                     UPDATE rides SET status = 'ended', ended_at = datetime('now'), minutes = $m, cost_iqd = $c, end_lat = $lat, end_lng = $lng
                     WHERE id = $id
-                    """, ("m", minutes), ("c", cost), ("lat", hasLocation ? req.Lat : null), ("lng", hasLocation ? req.Lng : null), ("id", ride["id"]));
+                    """, ("m", minutes), ("c", cost), ("lat", hasLocation ? lat : null), ("lng", hasLocation ? lng : null), ("id", ride["id"]));
                 Run("""
                     UPDATE scooters SET status = 'available', battery = MAX(0, battery - $drain), updated_at = datetime('now'),
                                         lat = COALESCE($lat, lat), lng = COALESCE($lng, lng)
                     WHERE id = $id
-                    """, ("drain", Math.Min(60, minutes / 2 + 1)), ("lat", hasLocation ? req.Lat : null), ("lng", hasLocation ? req.Lng : null), ("id", ride["scooterId"]));
+                    """, ("drain", Math.Min(60, minutes / 2 + 1)), ("lat", hasLocation ? lat : null), ("lng", hasLocation ? lng : null), ("id", ride["scooterId"]));
                 if (cost > 0)
                     Run("INSERT INTO wallet_tx(user_id, amount_iqd, kind, ref_id) VALUES ($u, $a, 'ride', $r)", ("u", userId), ("a", -cost), ("r", ride["id"]));
+                Run("""
+                    INSERT INTO parking_checks(ride_id, photo_file, in_zone, zone_name, ai_status, ai_json)
+                    VALUES ($r, $f, $z, $zn, $s, $j)
+                    """, ("r", ride["id"]), ("f", photoName), ("z", zone is null ? null : 1), ("zn", zone?.Name),
+                    ("s", aiStatus), ("j", verdict?.GetRawText()));
             });
 
             var profile = AccountEndpoints.Profile(db, userId);
-            profile["receipt"] = new { kind = "ride", minutes, costIqd = cost };
+            profile["receipt"] = new
+            {
+                kind = "ride", minutes, costIqd = cost, parking = aiStatus, zone = zone?.Name,
+                reasonAr = verdict?.GetProperty("reason_ar").GetString(),
+                reasonEn = verdict?.GetProperty("reason_en").GetString(),
+            };
             return Results.Ok(profile);
+        }).DisableAntiforgery();
+
+        // Reserve a scooter for 10 minutes while walking to it (free, one at a time).
+        me.MapPost("/reserve", (StartRideRequest req, Db db, HttpContext http, IConfiguration config) =>
+        {
+            var userId = UserId(http);
+            if (VerificationProblem(db, userId, config) is { } problem) return problem;
+            var scooter = db.QuerySingle("SELECT id, status FROM scooters WHERE code = $c", ("c", NormalizeCode(req.ScooterCode, "SM-")));
+            if (scooter is null) return Results.Problem(statusCode: 404, title: "scooter_not_found");
+            if ((string)scooter["status"]! != "available") return Results.Problem(statusCode: 409, title: "scooter_unavailable");
+            if (db.Scalar<long>("SELECT COUNT(*) FROM reservations WHERE scooter_id = $s AND user_id <> $u AND expires_at > datetime('now')",
+                    ("s", scooter["id"]), ("u", userId)) > 0)
+                return Results.Problem(statusCode: 409, title: "scooter_reserved");
+            db.Execute("DELETE FROM reservations WHERE user_id = $u OR expires_at <= datetime('now')", ("u", userId));
+            db.Execute("INSERT INTO reservations(user_id, scooter_id, expires_at) VALUES ($u, $s, datetime('now', '+10 minutes'))",
+                ("u", userId), ("s", scooter["id"]));
+            return Results.Ok(AccountEndpoints.Profile(db, userId));
+        });
+
+        me.MapDelete("/reserve", (Db db, HttpContext http) =>
+        {
+            db.Execute("DELETE FROM reservations WHERE user_id = $u", ("u", UserId(http)));
+            return Results.Ok(AccountEndpoints.Profile(db, UserId(http)));
+        });
+
+        me.MapPost("/issues", (IssueRequest req, Db db, HttpContext http) =>
+        {
+            if (req.Kind is not ("damaged" or "battery" or "brakes" or "lock" or "parking" or "other"))
+                return Results.ValidationProblem(new Dictionary<string, string[]> { ["kind"] = ["required"] });
+            db.Execute("INSERT INTO issues(user_id, kind, scooter_code, note) VALUES ($u, $k, $c, $n)",
+                ("u", UserId(http)), ("k", req.Kind), ("c", Validate.Clean(req.ScooterCode, 20)), ("n", Validate.Clean(req.Note, 1000)));
+            return Results.Ok(new { ok = true });
+        }).RequireRateLimiting("forms");
+
+        // Personal impact: rides, minutes, estimated distance (≈15 km/h average) and CO₂ saved versus a car (≈120 g/km).
+        me.MapGet("/stats", (Db db, HttpContext http) =>
+        {
+            var row = db.QuerySingle("""
+                SELECT COUNT(*) AS rides, COALESCE(SUM(minutes), 0) AS minutes, COALESCE(SUM(cost_iqd), 0) AS spent
+                FROM rides WHERE user_id = $u AND status = 'ended'
+                """, ("u", UserId(http)))!;
+            var minutes = Convert.ToInt64(row["minutes"]);
+            var km = Math.Round(minutes * 15 / 60.0, 1);
+            return Results.Ok(new
+            {
+                rides = Convert.ToInt64(row["rides"]), minutes, km, co2Kg = Math.Round(km * 0.12, 1),
+                spentIqd = Convert.ToInt64(row["spent"]),
+                chargers = db.Scalar<long>("SELECT COUNT(*) FROM charger_rentals WHERE user_id = $u", ("u", UserId(http))),
+            });
         });
 
         // Portable chargers
@@ -158,10 +261,11 @@ public static class MobilityEndpoints
             WHERE c.user_id = $u ORDER BY c.id DESC LIMIT 100
             """, ("u", UserId(http)))));
 
-        me.MapPost("/chargers/rent", (StationRequest req, Db db, HttpContext http) =>
+        me.MapPost("/chargers/rent", (StationRequest req, Db db, HttpContext http, IConfiguration config) =>
         {
             var userId = UserId(http);
             if (Blocked(db, userId)) return Results.Problem(statusCode: 403, title: "blocked");
+            if (VerificationProblem(db, userId, config) is { } problem) return problem;
             if (ActiveRental(db, userId) is not null) return Results.Problem(statusCode: 409, title: "charger_active");
             var station = FindStation(db, req);
             if (station is null) return Results.Problem(statusCode: 404, title: "station_not_found");
@@ -226,8 +330,37 @@ public static class MobilityEndpoints
         });
     }
 
-    public static void MapMobilityAdmin(this RouteGroupBuilder admin)
+    public static void MapMobilityAdmin(this RouteGroupBuilder admin, string uploadsDir)
     {
+        var parkingDir = Path.Combine(uploadsDir, "parking");
+
+        admin.MapGet("/parking", (Db db) => Results.Ok(db.Query("""
+            SELECT p.id, p.ride_id AS rideId, u.full_name AS fullName, s.code AS scooterCode, p.in_zone AS inZone,
+                   p.zone_name AS zoneName, p.ai_status AS aiStatus, p.ai_json AS aiJson, p.created_at AS createdAt
+            FROM parking_checks p JOIN rides r ON r.id = p.ride_id JOIN users u ON u.id = r.user_id
+            JOIN scooters s ON s.id = r.scooter_id
+            ORDER BY p.id DESC LIMIT 200
+            """)));
+
+        admin.MapGet("/parking/{id:long}/photo", (long id, Db db) =>
+        {
+            var file = db.Scalar<string>("SELECT photo_file FROM parking_checks WHERE id = $id", ("id", id));
+            var path = file is null ? null : Path.Combine(parkingDir, Path.GetFileName(file));
+            return path is not null && File.Exists(path) ? Results.File(path, "image/jpeg") : Results.NotFound();
+        });
+
+        admin.MapGet("/issues", (Db db) => Results.Ok(db.Query("""
+            SELECT i.id, u.full_name AS fullName, u.phone, i.kind, i.scooter_code AS scooterCode, i.note, i.status,
+                   i.created_at AS createdAt
+            FROM issues i LEFT JOIN users u ON u.id = i.user_id ORDER BY i.id DESC LIMIT 300
+            """)));
+
+        admin.MapPatch("/issues/{id:long}", (long id, StatusRequest req, Db db) =>
+        {
+            if (req.Status is not ("new" or "contacted" or "closed")) return Results.BadRequest();
+            return db.Execute("UPDATE issues SET status = $s WHERE id = $id", ("s", req.Status), ("id", id)) == 0
+                ? Results.NotFound() : Results.Ok(new { ok = true });
+        });
         admin.MapGet("/stations", (Db db) => Results.Ok(LoadStations(db, onlyActive: false)));
 
         admin.MapPost("/stations", (StationUpsert req, Db db) =>
@@ -356,6 +489,27 @@ public static class MobilityEndpoints
                c.started_at AS startedAt, CAST((julianday('now') - julianday(c.started_at)) * 86400 AS INTEGER) AS elapsedSeconds
         FROM charger_rentals c JOIN stations s ON s.id = c.station_id WHERE c.user_id = $u AND c.status = 'active'
         """, ("u", userId));
+
+    public static Dictionary<string, object?>? ActiveReservation(Db db, long userId) => db.QuerySingle("""
+        SELECT s.code AS scooterCode, s.lat, s.lng, s.battery, r.expires_at AS expiresAt,
+               CAST((julianday(r.expires_at) - julianday('now')) * 86400 AS INTEGER) AS secondsLeft
+        FROM reservations r JOIN scooters s ON s.id = r.scooter_id
+        WHERE r.user_id = $u AND r.expires_at > datetime('now')
+        """, ("u", userId));
+
+    /// <summary>Riding and renting need a linked card and an approved identity check (both configurable).</summary>
+    private static IResult? VerificationProblem(Db db, long userId, IConfiguration config)
+    {
+        if (config.GetValue("Verification:RequireCard", true) &&
+            db.Scalar<long>("SELECT COUNT(*) FROM cards WHERE user_id = $u", ("u", userId)) == 0)
+            return Results.Problem(statusCode: 403, title: "card_required");
+        if (config.GetValue("Verification:RequireIdentity", true))
+        {
+            var kyc = db.Scalar<string>("SELECT status FROM kyc WHERE user_id = $u ORDER BY id DESC LIMIT 1", ("u", userId));
+            if (kyc != "approved") return Results.Problem(statusCode: 403, title: kyc is null ? "kyc_required" : "kyc_" + kyc);
+        }
+        return null;
+    }
 
     private record Plan(string Code, int UnlockFee, int PerMinute);
 

@@ -3,7 +3,7 @@ import { I18nManager } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import { api, ApiError, loadStoredSession, setToken } from "./api";
 import { Key, Lang, translate } from "./i18n";
-import { Plan, Profile, Scooter, Site, Station } from "./types";
+import { Plan, Profile, Scooter, Site, Station, Zone } from "./types";
 
 const LANG_KEY = "sumer_lang";
 
@@ -21,6 +21,7 @@ interface AppState {
   stations: Station[];
   scooters: Scooter[];
   plans: Plan[];
+  zones: Zone[];
   settings: Record<string, string>;
   refreshMap: () => Promise<void>;
   signIn: (p: Profile) => Promise<void>;
@@ -34,7 +35,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [lang, setLangState] = useState<Lang>("ar");
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [site, setSite] = useState<Site>({ settings: {}, plans: [], stations: [] });
+  const [site, setSite] = useState<Site>({ settings: {}, plans: [], stations: [], zones: [] });
   const [scooters, setScooters] = useState<Scooter[]>([]);
   const mounted = useRef(true);
 
@@ -51,7 +52,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       const [s, sc] = await Promise.all([api<Site>("/api/site"), api<Scooter[]>("/api/scooters")]);
       if (!mounted.current) return;
-      setSite({ settings: s.settings || {}, plans: s.plans || [], stations: s.stations || [] });
+      setSite({ settings: s.settings || {}, plans: s.plans || [], stations: s.stations || [], zones: s.zones || [] });
       setScooters(sc || []);
     } catch {
       /* keep the last data; screens show their own errors */
@@ -85,6 +86,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     (e: unknown) => {
       if (e instanceof ApiError) {
         if (e.status === 0) return t("err_network");
+        if (e.message === "outside_zone") return t("err_outside_zone", { name: e.data?.detail || "" });
         const key = ("err_" + e.message) as Key;
         const text = translate(lang, key);
         return text !== key ? text : t("err_generic");
@@ -111,7 +113,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<AppState>(
     () => ({
       ready, lang, rtl, flip, t, setLang, profile, setProfile, refreshProfile,
-      stations: site.stations, scooters, plans: site.plans, settings: site.settings,
+      stations: site.stations, scooters, plans: site.plans, zones: site.zones, settings: site.settings,
       refreshMap, signIn, signOut, errorText,
     }),
     [ready, lang, rtl, flip, t, setLang, profile, refreshProfile, site, scooters, refreshMap, signIn, signOut, errorText]

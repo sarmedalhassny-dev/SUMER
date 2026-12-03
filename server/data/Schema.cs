@@ -171,6 +171,67 @@ public static class Schema
             created_at TEXT NOT NULL DEFAULT (datetime('now'))
         );
         CREATE INDEX IF NOT EXISTS ix_wallet_user ON wallet_tx(user_id);
+
+        -- Identity verification: ID document photos + live selfie, checked by AI, reviewed by staff.
+        CREATE TABLE IF NOT EXISTS kyc (
+            id          INTEGER PRIMARY KEY,
+            user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            doc_type    TEXT NOT NULL CHECK (doc_type IN ('national','passport','driver')),
+            front_file  TEXT NOT NULL,
+            back_file   TEXT,
+            selfie_file TEXT NOT NULL,
+            status      TEXT NOT NULL DEFAULT 'review' CHECK (status IN ('approved','review','rejected')),
+            ai_verdict  TEXT,
+            ai_json     TEXT,
+            reason_ar   TEXT,
+            reason_en   TEXT,
+            reviewed_at TEXT,
+            created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        CREATE INDEX IF NOT EXISTS ix_kyc_user ON kyc(user_id);
+
+        -- Linked bank cards. Only display data is stored: never the full card number or the CVV.
+        CREATE TABLE IF NOT EXISTS cards (
+            id         INTEGER PRIMARY KEY,
+            user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            brand      TEXT NOT NULL,
+            last4      TEXT NOT NULL,
+            exp_month  INTEGER NOT NULL,
+            exp_year   INTEGER NOT NULL,
+            holder     TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        CREATE INDEX IF NOT EXISTS ix_cards_user ON cards(user_id);
+
+        -- End-of-ride checks: service-zone check + AI review of the parking photo.
+        CREATE TABLE IF NOT EXISTS parking_checks (
+            id         INTEGER PRIMARY KEY,
+            ride_id    INTEGER NOT NULL REFERENCES rides(id) ON DELETE CASCADE,
+            photo_file TEXT NOT NULL,
+            in_zone    INTEGER,
+            zone_name  TEXT,
+            ai_status  TEXT NOT NULL CHECK (ai_status IN ('approved','rejected','review')),
+            ai_json    TEXT,
+            created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS reservations (
+            id         INTEGER PRIMARY KEY,
+            user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            scooter_id INTEGER NOT NULL REFERENCES scooters(id),
+            expires_at TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS issues (
+            id           INTEGER PRIMARY KEY,
+            user_id      INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            kind         TEXT NOT NULL CHECK (kind IN ('damaged','battery','brakes','lock','parking','other')),
+            scooter_code TEXT,
+            note         TEXT,
+            status       TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new','contacted','closed')),
+            created_at   TEXT NOT NULL DEFAULT (datetime('now'))
+        );
         """;
 
     public static readonly string[] VenueTypes = ["mall", "complex", "college", "hospital", "government"];

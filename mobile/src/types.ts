@@ -40,10 +40,52 @@ export interface Plan {
   descKu: string;
 }
 
+export interface Zone {
+  id: number;
+  nameAr: string;
+  nameEn: string;
+  nameKu: string;
+  geojson: string | null;
+}
+
 export interface Site {
   settings: Record<string, string>;
   plans: Plan[];
   stations: Station[];
+  zones: Zone[];
+}
+
+export interface Kyc {
+  status: "approved" | "review" | "rejected";
+  docType: string;
+  reasonAr: string | null;
+  reasonEn: string | null;
+}
+
+export interface Card {
+  brand: string;
+  last4: string;
+  expMonth: number;
+  expYear: number;
+  holder: string;
+}
+
+export interface Reservation {
+  scooterCode: string;
+  lat: number;
+  lng: number;
+  battery: number;
+  secondsLeft: number;
+}
+
+export interface Receipt {
+  kind: "ride" | "charger";
+  minutes: number;
+  costIqd: number;
+  parking?: "approved" | "rejected" | "review";
+  zone?: string | null;
+  reasonAr?: string | null;
+  reasonEn?: string | null;
 }
 
 export interface ActiveRide {
@@ -80,6 +122,9 @@ export interface Profile {
   balanceIqd: number;
   activeRide: ActiveRide | null;
   activeRental: ActiveRental | null;
-  receipt?: { kind: "ride" | "charger"; minutes: number; costIqd: number };
+  reservation: Reservation | null;
+  kyc: Kyc | null;
+  card: Card | null;
+  receipt?: Receipt;
   token?: string;
 }

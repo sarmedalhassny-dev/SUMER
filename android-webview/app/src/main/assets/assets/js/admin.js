@@ -349,6 +349,93 @@
       if (all.getLayers().length && all.getBounds().isValid()) map.fitBounds(all.getBounds(), { padding: [30, 30] });
     },
 
+    async kyc() {
+      const DOC = { national: "البطاقة الوطنية", passport: "جواز السفر", driver: "إجازة السوق" };
+      const V = { approved: ["مقبول", "ok"], review: ["مراجعة يدوية", "warn"], rejected: ["مرفوض", "bad"] };
+      const AI = { approved: "الذكاء الاصطناعي: مقبول", needs_review: "الذكاء الاصطناعي: يحتاج مراجعة", rejected: "الذكاء الاصطناعي: مرفوض", unavailable: "الذكاء الاصطناعي غير مفعّل", error: "تعذّر فحص الذكاء الاصطناعي" };
+      view.innerHTML =
+        head("التوثيق (المستمسك + الصورة الحيّة)", '<select class="input" data-kyc-filter><option value="review">بانتظار المراجعة</option><option value="">الكل</option><option value="approved">مقبول</option><option value="rejected">مرفوض</option></select>') +
+        '<p class="muted">الذكاء الاصطناعي يقرأ المستمسك ويتأكد إن الصورة حيّة. <b>مطابقة الوجه مع صورة المستمسك تتم هنا بالعين</b> — قارن الصورتين قبل القبول.</p><div data-kyc-list></div>';
+      const load = async () => {
+        const rows = await api("/api/admin/kyc?status=" + encodeURIComponent($("[data-kyc-filter]").value));
+        $("[data-kyc-list]").innerHTML = rows.length
+          ? rows.map((k) => {
+              let ai = null;
+              try { ai = k.aiJson ? JSON.parse(k.aiJson) : null; } catch (e) { ai = null; }
+              const img = (w) => '<a href="/api/admin/kyc/' + k.id + "/" + w + '" target="_blank" rel="noopener"><img src="/api/admin/kyc/' + k.id + "/" + w + '" style="width:100%;height:170px;object-fit:cover;border-radius:12px;background:#111" alt="" /></a>';
+              return (
+                '<div class="panel" data-kyc="' + k.id + '"><div class="content-head" style="margin-bottom:10px"><h3 style="margin:0;font-size:1rem">' + esc(k.fullName) +
+                ' <small class="ltr muted">' + esc(k.phone) + '</small></h3><span class="pill ' + V[k.status][1] + '">' + V[k.status][0] + "</span></div>" +
+                '<div style="display:grid;grid-template-columns:repeat(' + (k.hasBack ? 3 : 2) + ',1fr);gap:10px">' + img("front") + (k.hasBack ? img("back") : "") + img("selfie") + "</div>" +
+                '<p style="margin:10px 0 4px"><b>' + esc(DOC[k.docType] || k.docType) + "</b> · " + esc(AI[k.aiVerdict] || k.aiVerdict || "—") + " · " + date(k.createdAt) + "</p>" +
+                (ai ? '<p class="muted" style="margin:0">الاسم المقروء: <b>' + esc(ai.full_name || "—") + "</b> · الرقم: " + esc(ai.document_number || "—") + " · الانتهاء: " + esc(ai.expiry_date || "—") +
+                  " · تطابق الاسم: " + (ai.name_matches ? "✓" : "✗") + " · صورة حيّة: " + (ai.selfie_live ? "✓" : "✗") + (ai.issues && ai.issues.length ? " · ملاحظات: " + esc(ai.issues.join(", ")) : "") + "</p>" : "") +
+                (k.reasonAr ? '<p class="muted" style="margin:4px 0 0">' + esc(k.reasonAr) + "</p>" : "") +
+                '<div class="form-actions" style="justify-content:flex-start"><button class="btn btn-gold btn-sm" data-kyc-to="approved">قبول — الوجه مطابق</button> <button class="btn btn-outline btn-sm" data-kyc-to="rejected">رفض</button></div></div>'
+              );
+            }).join("")
+          : '<div class="empty">لا توجد طلبات.</div>';
+      };
+      $("[data-kyc-filter]").addEventListener("change", load);
+      if (view._kycHandler) view.removeEventListener("click", view._kycHandler);
+      view._kycHandler = async (e) => {
+        const b = e.target.closest("[data-kyc-to]");
+        if (!b) return;
+        try {
+          await api("/api/admin/kyc/" + b.closest("[data-kyc]").dataset.kyc, { method: "PATCH", body: { status: b.dataset.kycTo } });
+          toast(b.dataset.kycTo === "approved" ? "تم توثيق الحساب." : "تم رفض الطلب.", "success");
+          refreshCounts();
+          load();
+        } catch (err) {
+          toast("تعذّر التحديث.", "error");
+        }
+      };
+      view.addEventListener("click", view._kycHandler);
+      await load();
+    },
+
+    async parking() {
+      const rows = await api("/api/admin/parking");
+      const S = { approved: ["مقبول", "ok"], review: ["بانتظار المراجعة", "warn"], rejected: ["أُرسل رغم الرفض", "bad"] };
+      view.innerHTML =
+        head("صور ركن السكوترات") +
+        '<p class="muted">كل رحلة تنتهي بصورة للسكوتر مربوط. الذكاء الاصطناعي يقيّم الصورة، والصور غير المقبولة تظهر هنا للمتابعة.</p>' +
+        (rows.length
+          ? '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px">' +
+            rows.map((p) => {
+              let ai = null;
+              try { ai = p.aiJson ? JSON.parse(p.aiJson) : null; } catch (e) { ai = null; }
+              return (
+                '<div class="panel" style="margin:0;padding:10px"><a href="/api/admin/parking/' + p.id + '/photo" target="_blank" rel="noopener"><img src="/api/admin/parking/' + p.id + '/photo" alt="" style="width:100%;height:200px;object-fit:cover;border-radius:10px" /></a>' +
+                '<p style="margin:8px 0 2px"><b class="latin">' + esc(p.scooterCode) + "</b> · " + esc(p.fullName) + ' <span class="pill ' + S[p.aiStatus][1] + '">' + S[p.aiStatus][0] + "</span></p>" +
+                '<p class="muted" style="margin:0;font-size:.85rem">' + esc(p.zoneName || "بدون تحقق من المنطقة") + " · " + date(p.createdAt) + "</p>" +
+                (ai ? '<p style="margin:6px 0 0;font-size:.85rem">' + esc(ai.reason_ar || "") + "</p>" : "") +
+                "</div>"
+              );
+            }).join("") + "</div>"
+          : '<div class="empty">لا توجد صور بعد.</div>');
+    },
+
+    async issues() {
+      const K = { damaged: "تلف", battery: "البطارية", brakes: "الفرامل", lock: "القفل", parking: "ركن خاطئ", other: "أخرى" };
+      const rows = await api("/api/admin/issues");
+      view.innerHTML =
+        head("بلاغات الأعطال") +
+        table(
+          [
+            { label: "#", render: (r) => r.id },
+            { label: "المبلّغ", render: (r) => esc(r.fullName || "—") + (r.phone ? '<br><small class="ltr muted">' + esc(r.phone) + "</small>" : "") },
+            { label: "النوع", render: (r) => esc(K[r.kind] || r.kind) },
+            { label: "السكوتر", render: (r) => '<span class="latin">' + esc(r.scooterCode || "—") + "</span>" },
+            { label: "ملاحظة", wrap: true, render: (r) => esc(r.note || "—") },
+            { label: "الحالة", render: (r) => statusSelect("issues", r.id, r.status, ["new", "contacted", "closed"]) },
+            { label: "التاريخ", render: (r) => date(r.createdAt) },
+          ],
+          rows,
+          "لا توجد بلاغات."
+        );
+    },
+
     async stations() {
       const VENUES = { mall: "مول", complex: "مجمع سكني", college: "جامعة / كلية", hospital: "مستشفى", government: "دائرة حكومية" };
       view.innerHTML =

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SUMER App — افتح على موبايلك</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0c1322; color: #f4efe4; font-family: "Segoe UI", Tahoma, sans-serif; }
+      .card { text-align: center; padding: 36px; border: 1px solid rgba(212,162,76,.45); border-radius: 28px; background: #131d33; max-width: 440px; }
+      h1 { margin: 12px 0 4px; font-size: 1.5rem; color: #f0c977; }
+      #qr { background: #fff; padding: 16px; border-radius: 18px; display: inline-block; margin: 20px 0; }
+      code { direction: ltr; display: inline-block; background: #0c1322; padding: 6px 12px; border-radius: 8px; color: #f0c977; }
+      ol { text-align: right; line-height: 1.9; color: rgba(244,239,228,.8); }
+      img.seal { width: 72px; animation: spin 40s linear infinite; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <img class="seal" src="assets/seal.png" alt="" />
+      <h1>افتح تطبيق SUMER على موبايلك</h1>
+      <div id="qr"></div>
+      <div><code id="url"></code></div>
+      <ol>
+        <li>نزّل تطبيق <b>Expo Go</b> من Google Play أو App Store.</li>
+        <li>خلّي الموبايل على نفس الواي فاي مال الكمبيوتر.</li>
+        <li>أندرويد: افتح Expo Go ← <b>Scan QR code</b>.<br />آيفون: امسح الرمز بالكاميرا.</li>
+      </ol>
+    </div>
+    <script>
+      var url = "exp://192.168.100.21:8081";
+      document.getElementById("url").textContent = url;
+      new QRCode(document.getElementById("qr"), { text: url, width: 240, height: 240 });
+    </script>
+  </body>
+</html>

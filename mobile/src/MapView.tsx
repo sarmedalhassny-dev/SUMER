@@ -1,7 +1,7 @@
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { WebView, WebViewMessageEvent } from "react-native-webview";
-import { Scooter, Station } from "./types";
+import { Scooter, Station, Zone } from "./types";
 import { C } from "./theme";
 
 /**
@@ -21,6 +21,12 @@ interface Props {
   selected: MapSelection;
   me: { lat: number; lng: number } | null;
   onSelect: (s: MapSelection) => void;
+  /** Service zones drawn as soft gold areas (scooter mode). */
+  zones?: Zone[];
+  /** Navigation route as [lat, lng] points. */
+  route?: [number, number][] | null;
+  /** Keep the map centred on the rider while navigating. */
+  follow?: boolean;
 }
 
 const HTML = `<!doctype html><html><head>
@@ -41,15 +47,32 @@ html,body,#m{margin:0;height:100%;background:#0c1322}
 .st.empty{border-color:#e0634f}.st.empty span{color:#e0634f}
 .st.sel{background:#7bc043}.st.sel span{color:#0c1322}
 .me{width:16px;height:16px;border-radius:50%;background:#3b82f6;border:3px solid #fff;box-shadow:0 0 0 8px rgba(59,130,246,.25)}
+.me.nav{width:22px;height:22px;box-shadow:0 0 0 10px rgba(59,130,246,.3),0 0 18px rgba(59,130,246,.9)}
 </style></head><body><div id="m"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 var map=L.map('m',{zoomControl:false,attributionControl:true}).setView([33.312,44.37],13);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
-var layer=L.layerGroup().addTo(map),meMarker=null,fitted={};
+var zoneLayer=L.layerGroup().addTo(map),routeLayer=L.layerGroup().addTo(map),layer=L.layerGroup().addTo(map),meMarker=null,fitted={},routeKey='',zoneKey='';
 function post(o){window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify(o))}
 map.on('click',function(){post({type:'select',sel:null})});
+function drawZones(d){
+  var key=d.mode+':'+(d.zones||[]).length;if(key===zoneKey)return;zoneKey=key;zoneLayer.clearLayers();
+  if(d.mode!=='scooters')return;
+  (d.zones||[]).forEach(function(z){if(!z.geojson)return;try{L.geoJSON(JSON.parse(z.geojson),{interactive:false,
+    style:{color:'#d4a24c',weight:1.5,dashArray:'6 6',fillColor:'#d4a24c',fillOpacity:.08}}).addTo(zoneLayer)}catch(e){}});
+}
+function drawRoute(d){
+  var r=d.route||[];var key=r.length?r[0]+'|'+r[r.length-1]+'|'+r.length:'';if(key===routeKey)return;routeKey=key;routeLayer.clearLayers();
+  if(!r.length)return;
+  L.polyline(r,{color:'#3b82f6',weight:12,opacity:.25,interactive:false}).addTo(routeLayer);
+  L.polyline(r,{color:'#5b9dff',weight:6,opacity:1,lineCap:'round',interactive:false}).addTo(routeLayer);
+  var end=r[r.length-1];
+  L.marker(end,{icon:L.divIcon({className:'',html:'<div class="st sel"><span>★</span></div>',iconSize:[40,40],iconAnchor:[4,40]}),interactive:false}).addTo(routeLayer);
+  if(!d.follow)map.fitBounds(r,{padding:[90,60]});
+}
 function render(d){
+  drawZones(d);drawRoute(d);
   layer.clearLayers();var pts=[];
   if(d.mode==='scooters'){d.scooters.forEach(function(s){
     var sel=d.selected&&d.selected.kind==='scooter'&&d.selected.code===s.code;
@@ -61,12 +84,13 @@ function render(d){
     var ic=L.divIcon({className:'',html:'<div class="st'+(s.available<1?' empty':'')+(sel?' sel':'')+'"><span>'+s.available+'</span></div>',iconSize:[40,40],iconAnchor:[4,40]});
     L.marker([s.lat,s.lng],{icon:ic,zIndexOffset:sel?1000:0}).on('click',function(e){L.DomEvent.stopPropagation(e);post({type:'select',sel:{kind:'station',id:s.id}})}).addTo(layer);
     pts.push([s.lat,s.lng]);});}
-  if(!fitted[d.mode]&&pts.length){fitted[d.mode]=1;map.fitBounds(pts,{padding:[60,60],maxZoom:14});}
+  if(!fitted[d.mode]&&pts.length&&!(d.route&&d.route.length)){fitted[d.mode]=1;map.fitBounds(pts,{padding:[60,60],maxZoom:14});}
 }
-function setMe(p){if(!p)return;var ic=L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[22,22],iconAnchor:[11,11]});
-  if(meMarker)meMarker.setLatLng([p.lat,p.lng]);else meMarker=L.marker([p.lat,p.lng],{icon:ic,interactive:false}).addTo(map);}
+function setMe(p,nav){if(!p)return;var ic=L.divIcon({className:'',html:'<div class="me'+(nav?' nav':'')+'"></div>',iconSize:[28,28],iconAnchor:[14,14]});
+  if(meMarker){meMarker.setLatLng([p.lat,p.lng]);meMarker.setIcon(ic)}else meMarker=L.marker([p.lat,p.lng],{icon:ic,interactive:false,zIndexOffset:2000}).addTo(map);
+  if(nav)map.setView([p.lat,p.lng],Math.max(map.getZoom(),17),{animate:true});}
 function center(lat,lng,z){map.flyTo([lat,lng],z||16,{duration:.6})}
-function onMsg(e){try{var m=JSON.parse(e.data);if(m.type==='data'){render(m);setMe(m.me)}else if(m.type==='center'){center(m.lat,m.lng,m.zoom)}}catch(err){}}
+function onMsg(e){try{var m=JSON.parse(e.data);if(m.type==='data'){render(m);setMe(m.me,m.follow)}else if(m.type==='center'){center(m.lat,m.lng,m.zoom)}}catch(err){}}
 document.addEventListener('message',onMsg);window.addEventListener('message',onMsg);
 post({type:'ready'});
 </script></body></html>`;
@@ -77,7 +101,7 @@ const Web = WebView as unknown as React.ComponentType<any>;
 export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref) {
   const web = useRef<WebView>(null);
   const [ready, setReady] = useState(false);
-  const { mode, scooters, stations, selected, me, onSelect } = props;
+  const { mode, scooters, stations, selected, me, onSelect, zones, route, follow } = props;
 
   const send = useCallback((msg: object) => {
     web.current?.postMessage(JSON.stringify(msg));
@@ -88,8 +112,8 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
   }), [send]);
 
   useEffect(() => {
-    if (ready) send({ type: "data", mode, scooters, stations, selected, me });
-  }, [ready, mode, scooters, stations, selected, me, send]);
+    if (ready) send({ type: "data", mode, scooters, stations, selected, me, zones: zones ?? [], route: route ?? [], follow: !!follow });
+  }, [ready, mode, scooters, stations, selected, me, zones, route, follow, send]);
 
   const onMessage = useCallback(
     (e: WebViewMessageEvent) => {

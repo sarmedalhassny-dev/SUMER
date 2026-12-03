@@ -6,7 +6,7 @@ import { api } from "../api";
 import { formatIqd, pick } from "../i18n";
 import { useApp } from "../store";
 import { C, R } from "../theme";
-import { Card, Row, Txt } from "../ui";
+import { Card, LargeTitle, Row, Txt } from "../ui";
 
 interface Ride { id: number; scooterCode: string; status: string; startedAt: string; minutes: number | null; costIqd: number | null }
 interface Rental {
@@ -22,13 +22,15 @@ export default function ActivityScreen() {
   const [rides, setRides] = useState<Ride[]>([]);
   const [rentals, setRentals] = useState<Rental[]>([]);
   const [loading, setLoading] = useState(false);
+  const [stats, setStats] = useState<{ rides: number; km: number; co2Kg: number } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [r, c] = await Promise.all([api<Ride[]>("/api/me/rides"), api<Rental[]>("/api/me/chargers")]);
+      const [r, c, s] = await Promise.all([api<Ride[]>("/api/me/rides"), api<Rental[]>("/api/me/chargers"), api("/api/me/stats")]);
       setRides(r);
       setRentals(c);
+      setStats(s);
     } catch {
       /* keep previous */
     } finally {
@@ -41,6 +43,21 @@ export default function ActivityScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.night, paddingTop: insets.top + 12 }}>
+      <View style={{ paddingHorizontal: 16 }}>
+        <LargeTitle title={t("tab_activity")} />
+        <Row gap={10} style={{ marginVertical: 12 }}>
+          {[
+            { v: stats?.rides ?? 0, l: t("stats_rides"), c: C.gold2 },
+            { v: stats?.km ?? 0, l: t("stats_km"), c: "#5b9dff" },
+            { v: stats?.co2Kg ?? 0, l: t("stats_co2"), c: C.palm },
+          ].map((x) => (
+            <View key={x.l} style={st.stat}>
+              <Txt weight="display" size={24} center color={x.c}>{String(x.v)}</Txt>
+              <Txt size={11} center color={C.muted}>{x.l}</Txt>
+            </View>
+          ))}
+        </Row>
+      </View>
       <Row style={st.segment}>
         {(["rides", "chargers"] as const).map((k) => (
           <Pressable key={k} onPress={() => setTab(k)} style={[st.seg, tab === k && st.segOn]}>
@@ -105,6 +122,7 @@ export default function ActivityScreen() {
 }
 
 const st = StyleSheet.create({
+  stat: { flex: 1, backgroundColor: C.card, borderRadius: 16, paddingVertical: 14 },
   segment: { marginHorizontal: 16, backgroundColor: C.night2, borderRadius: R.pill, padding: 4, borderWidth: 1, borderColor: C.line },
   seg: { flex: 1, paddingVertical: 10, borderRadius: R.pill },
   segOn: { backgroundColor: C.gold },
